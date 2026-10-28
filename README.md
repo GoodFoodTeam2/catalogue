@@ -45,6 +45,21 @@ docker compose exec api npm run seed
 > Le port **5433** évite le conflit avec un PostgreSQL installé directement sur la machine
 > (qui occupe souvent 5432). Il se change avec `DB_EXPOSED_PORT`.
 
+### Consulter la base avec Adminer
+
+Adminer (interface web) démarre avec les autres services sur <http://localhost:8081>.
+Se connecter avec :
+
+| Champ        | Valeur                          |
+| ------------ | ------------------------------- |
+| Système      | PostgreSQL                      |
+| Serveur      | `db`                            |
+| Utilisateur  | valeur de `DB_USER` (`.env`)    |
+| Mot de passe | valeur de `DB_PASSWORD` (`.env`) |
+| Base         | valeur de `DB_NAME` (`.env`)    |
+
+Le port se change avec `ADMINER_EXPOSED_PORT`.
+
 ### Comment fonctionne le rechargement
 
 `docker compose watch` surveille les fichiers du projet :
@@ -128,6 +143,7 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `DB_PASSWORD`      | catalogue   | Mot de passe PostgreSQL (valeur de dev uniquement)    |
 | `DB_NAME`          | catalogue   | Nom de la base                                        |
 | `DB_RUN_MIGRATIONS`| true        | Appliquer les migrations au démarrage de l'API        |
+| `ADMINER_EXPOSED_PORT` | 8081    | Port d'Adminer sur la machine hôte                    |
 
 ## Scripts npm
 
