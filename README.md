@@ -1,98 +1,120 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# GoodFood — Microservice Catalogue
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Microservice **Catalogue / Produit** du projet de refonte e-commerce **GoodFood**.
+Il gère les produits et la carte (menus) proposés par les restaurants du réseau, et les
+expose aux autres briques du SI via l'API Gateway (Kong).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> Contexte, périmètre fonctionnel et choix d'architecture : voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+> Conventions de branches, commits et PR : voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Description
+## Stack
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Élément          | Choix                                  |
+| ---------------- | -------------------------------------- |
+| Runtime          | Node.js 22                             |
+| Framework        | NestJS 11 (TypeScript)                 |
+| Base de données  | PostgreSQL 17 (base dédiée au service) |
+| Conteneurisation | Docker / Docker Compose                |
+| Tests            | Jest (unitaires) + Supertest (e2e)     |
+| Qualité          | ESLint + Prettier                      |
+| CI               | GitHub Actions                         |
 
-## Project setup
+## Prérequis
 
-```bash
-$ npm install
-```
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) avec Docker Compose **≥ 2.22** (nécessaire pour `docker compose watch`)
+- Node.js 22 et npm (seulement pour lancer les commandes en dehors de Docker : lint, tests, IDE)
 
-## Compile and run the project
+## Démarrage rapide (Docker)
 
 ```bash
-# development
-$ npm run start
+# 1. Copier la configuration locale (à faire une seule fois)
+cp .env.example .env
 
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+# 2. Lancer l'API et la base en mode développement, avec rechargement automatique
+docker compose watch
 ```
 
-## Run tests
+L'API répond sur <http://localhost:3000> et PostgreSQL sur `localhost:5432`.
+
+### Comment fonctionne le rechargement
+
+`docker compose watch` surveille les fichiers du projet :
+
+| Fichier modifié                                        | Action                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------- |
+| `src/**`, `test/**`                                    | copié dans le conteneur, NestJS recompile et redémarre (≈ 1 s) |
+| `tsconfig*.json`, `nest-cli.json`                      | copié puis conteneur redémarré                                |
+| `package.json`, `package-lock.json`                    | image reconstruite (nouvelles dépendances installées)         |
+
+Après un `npm install <paquet>` en local, le conteneur est donc reconstruit automatiquement.
+
+### Commandes utiles
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+docker compose up -d db            # lancer uniquement la base (si l'API tourne en local)
+docker compose logs -f api         # suivre les logs de l'API
+docker compose exec db psql -U catalogue -d catalogue   # console SQL
+docker compose down                # arrêter (les données sont conservées)
+docker compose down -v             # arrêter ET supprimer les données de la base
 ```
 
-## Deployment
+Les données PostgreSQL sont stockées dans le volume Docker `goodfood-catalogue_db-data` :
+elles survivent aux redémarrages et aux `docker compose down`.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Développement sans Docker pour l'API
 
 ```bash
-$ npm install -g mau
-$ mau deploy
+npm install
+docker compose up -d db   # la base reste dans Docker
+# dans .env, mettre DB_HOST=localhost
+npm run start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Variables d'environnement
 
-## Resources
+Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 
-Check out a few resources that may come in handy when working with NestJS:
+| Variable           | Défaut      | Rôle                                                  |
+| ------------------ | ----------- | ----------------------------------------------------- |
+| `NODE_ENV`         | development | Environnement d'exécution                             |
+| `PORT`             | 3000        | Port d'écoute de l'API dans le conteneur              |
+| `APP_EXPOSED_PORT` | 3000        | Port de l'API exposé sur la machine hôte              |
+| `DB_HOST`          | db          | Hôte PostgreSQL (`db` dans Docker, `localhost` sinon) |
+| `DB_PORT`          | 5432        | Port PostgreSQL vu par l'API                          |
+| `DB_EXPOSED_PORT`  | 5432        | Port PostgreSQL exposé sur la machine hôte            |
+| `DB_USER`          | catalogue   | Utilisateur PostgreSQL                                |
+| `DB_PASSWORD`      | catalogue   | Mot de passe PostgreSQL (valeur de dev uniquement)    |
+| `DB_NAME`          | catalogue   | Nom de la base                                        |
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Scripts npm
 
-## Support
+| Commande               | Rôle                                     |
+| ---------------------- | ---------------------------------------- |
+| `npm run start:dev`    | Lancer l'API en mode watch               |
+| `npm run build`        | Compiler dans `dist/`                    |
+| `npm run start:prod`   | Lancer la version compilée               |
+| `npm run lint`         | ESLint (avec correction automatique)     |
+| `npm run format`       | Formater le code avec Prettier           |
+| `npm run test`         | Tests unitaires                          |
+| `npm run test:e2e`     | Tests end-to-end                         |
+| `npm run test:cov`     | Couverture de tests                      |
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Image de production
 
-## Stay in touch
+Le `Dockerfile` contient une cible `production` (image légère, dépendances de prod
+uniquement, utilisateur non root) :
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```bash
+docker build --target production -t goodfood/catalogue .
+```
 
-## License
+## Organisation du dépôt
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```
+src/            code source NestJS
+test/           tests end-to-end
+docs/           documentation projet (architecture, décisions)
+.github/        pipeline CI
+Dockerfile      images development / production
+docker-compose.yml  environnement de dev (API + PostgreSQL)
+```
