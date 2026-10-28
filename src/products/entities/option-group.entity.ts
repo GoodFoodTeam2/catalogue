@@ -40,9 +40,6 @@ export class OptionGroup extends BaseEntity {
   @Column({ name: 'max_selections', type: 'smallint', default: 1 })
   maxSelections: number;
 
-  @Column({ type: 'int', default: 0 })
-  position: number;
-
   @OneToMany(() => ProductOption, (option) => option.optionGroup, {
     cascade: true,
   })

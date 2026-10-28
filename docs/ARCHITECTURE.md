@@ -92,7 +92,7 @@ erDiagram
 | `restaurants`              | Fiche restaurant                                           | `slug` unique, téléphone E.164, `price_range` 1 à 3, frais en centimes, `owner_user_id` externe |
 | `opening_hours`            | Créneaux hebdomadaires                                     | `day_of_week` ISO 8601 (1 = lundi), `opens_at` < `closes_at`, plusieurs créneaux par jour |
 | `cuisine_types`            | Types de cuisine communs (Burgers, Italienne...)           | `slug` unique, liés aux restaurants par `restaurant_cuisine_types` |
-| `menu_categories`          | Sections de la carte d'un restaurant                       | unique (`restaurant_id`, `name`), `position` |
+| `menu_categories`          | Sections de la carte d'un restaurant                       | unique (`restaurant_id`, `name`) |
 | `products`                 | Produits                                                   | `price_cents` ≥ 0, `is_available` (faux = rupture), unique (`category_id`, `name`) |
 | `allergens`                | 14 allergènes réglementaires                               | rempli par migration ; liés aux produits par `product_allergens` |
 | `option_groups`            | Groupe d'options d'un produit (« Cuisson »)                | `min_selections` ≤ `max_selections` |

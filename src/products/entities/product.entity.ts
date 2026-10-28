@@ -51,10 +51,6 @@ export class Product extends BaseEntity {
   @Column({ name: 'is_available', default: true })
   isAvailable: boolean;
 
-  /** Ordre d'affichage dans la catégorie (croissant). */
-  @Column({ type: 'int', default: 0 })
-  position: number;
-
   @ManyToMany(() => Allergen)
   @JoinTable({
     name: 'product_allergens',

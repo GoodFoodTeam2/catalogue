@@ -32,10 +32,6 @@ export class MenuCategory extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  /** Ordre d'affichage sur la carte (croissant). */
-  @Column({ type: 'int', default: 0 })
-  position: number;
-
   @Column({ name: 'is_active', default: true })
   isActive: boolean;
 
