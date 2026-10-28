@@ -1,5 +1,6 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { FindProductsQueryDto } from './dto/find-products-query.dto';
+import { ProductDetailResponseDto } from './dto/product-detail-response.dto';
 import { ProductSummaryResponseDto } from './dto/product-summary-response.dto';
 import { ProductsService } from './products.service';
 
@@ -14,5 +15,13 @@ export class ProductsController {
     @Query() query: FindProductsQueryDto,
   ): Promise<ProductSummaryResponseDto[]> {
     return this.productsService.findForRestaurant(idOrSlug, query);
+  }
+
+  @Get(':productId')
+  findOne(
+    @Param('idOrSlug') idOrSlug: string,
+    @Param('productId', ParseUUIDPipe) productId: string,
+  ): Promise<ProductDetailResponseDto> {
+    return this.productsService.findOneForRestaurant(idOrSlug, productId);
   }
 }

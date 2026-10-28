@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, Repository, SelectQueryBuilder } from 'typeorm';
 import { escapeLikePattern } from '../common/sql/escape-like-pattern';
 import { RestaurantsService } from '../restaurants/restaurants.service';
 import { FindProductsQueryDto } from './dto/find-products-query.dto';
+import { ProductDetailResponseDto } from './dto/product-detail-response.dto';
 import { ProductSummaryResponseDto } from './dto/product-summary-response.dto';
 import { OptionGroup } from './entities/option-group.entity';
 import { Product } from './entities/product.entity';
@@ -61,10 +62,34 @@ export class ProductsService {
     );
   }
 
-  /**
-   * Recherche sur le nom uniquement, sans tenir compte des accents ni de la casse :
-   * le nom contient le texte saisi, ou lui ressemble assez (fautes de frappe).
-   */
+  async findOneForRestaurant(
+    restaurantIdOrSlug: string,
+    productId: string,
+  ): Promise<ProductDetailResponseDto> {
+    const restaurant = await this.restaurantsService.findActiveByIdOrSlug(
+      restaurantIdOrSlug,
+      {},
+    );
+
+    const product = await this.products
+      .createQueryBuilder('product')
+      .innerJoinAndSelect('product.category', 'category')
+      .leftJoinAndSelect('product.allergens', 'allergen')
+      .leftJoinAndSelect('product.optionGroups', 'optionGroup')
+      .leftJoinAndSelect('optionGroup.options', 'option')
+      .where('product.id = :productId', { productId })
+      .andWhere('category.restaurantId = :restaurantId', {
+        restaurantId: restaurant.id,
+      })
+      .andWhere('category.isActive = true')
+      .getOne();
+
+    if (!product) {
+      throw new NotFoundException(`Produit introuvable : ${productId}`);
+    }
+    return ProductDetailResponseDto.fromEntity(product);
+  }
+
   private applySearch(
     query: SelectQueryBuilder<Product>,
     search: string,

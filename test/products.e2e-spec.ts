@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
+import { ProductDetailResponseDto } from '../src/products/dto/product-detail-response.dto';
 import { ProductSummaryResponseDto } from '../src/products/dto/product-summary-response.dto';
 import { createTestApp } from './utils/create-test-app';
 
@@ -105,8 +106,6 @@ describe('GET /v1/restaurants/:idOrSlug/products (e2e)', () => {
     );
 
     it('n’applique pas la tolérance aux recherches très courtes', async () => {
-      // « bao » ressemble vaguement à d'autres noms : en dessous de 4 caractères,
-      // seule la correspondance exacte compte
       const products = await getProducts('trattoria-graslin', '?search=bao');
 
       expect(products).toEqual([]);
@@ -155,5 +154,97 @@ describe('GET /v1/restaurants/:idOrSlug/products (e2e)', () => {
           .expect(400);
       },
     );
+  });
+
+  describe('GET /v1/restaurants/:idOrSlug/products/:productId', () => {
+    async function findProductId(slug: string, name: string): Promise<string> {
+      const products = await getProducts(slug);
+      const product = products.find((candidate) => candidate.name === name);
+      if (!product) throw new Error(`Produit absent du seed : ${name}`);
+      return product.id;
+    }
+
+    async function getDetail(
+      slug: string,
+      productId: string,
+    ): Promise<ProductDetailResponseDto> {
+      const response = await request(app.getHttpServer())
+        .get(`/v1/restaurants/${slug}/products/${productId}`)
+        .expect(200);
+      return response.body as ProductDetailResponseDto;
+    }
+
+    it('renvoie la fiche avec les groupes d’options et leurs règles', async () => {
+      const id = await findProductId('smash-capitole', 'Le Classic Smash');
+      const detail = await getDetail('smash-capitole', id);
+
+      expect(detail).toMatchObject({
+        id,
+        name: 'Le Classic Smash',
+        priceCents: 1190,
+        hasOptions: true,
+        category: { name: 'Smash burgers' },
+      });
+      const groups = new Map(
+        detail.optionGroups.map((group) => [group.name, group]),
+      );
+      expect(groups.get('Accompagnement')).toMatchObject({
+        minSelections: 1,
+        maxSelections: 1,
+      });
+      expect(groups.get('Suppléments')).toMatchObject({
+        minSelections: 0,
+        maxSelections: 3,
+      });
+      expect(groups.get('Suppléments')?.options).toContainEqual(
+        expect.objectContaining({
+          name: 'Bacon',
+          priceDeltaCents: 150,
+          isAvailable: true,
+        }),
+      );
+    });
+
+    it('signale les options en rupture', async () => {
+      const id = await findProductId('aloha-chartrons', 'Poké saumon');
+      const detail = await getDetail('aloha-chartrons', id);
+      const toppings = detail.optionGroups.find(
+        (group) => group.name === 'Toppings supplémentaires',
+      );
+
+      expect(toppings?.options).toContainEqual(
+        expect.objectContaining({ name: 'Œuf mariné', isAvailable: false }),
+      );
+    });
+
+    it('renvoie une liste d’options vide pour un produit sans option', async () => {
+      const id = await findProductId('smash-capitole', 'Milkshake vanille');
+      const detail = await getDetail('smash-capitole', id);
+
+      expect(detail.optionGroups).toEqual([]);
+      expect(detail.hasOptions).toBe(false);
+    });
+
+    it('renvoie 404 pour un produit d’un autre restaurant', async () => {
+      const id = await findProductId('smash-capitole', 'Le Classic Smash');
+
+      await request(app.getHttpServer())
+        .get(`/v1/restaurants/sakura-liege/products/${id}`)
+        .expect(404);
+    });
+
+    it('renvoie 404 pour un produit inexistant', () => {
+      return request(app.getHttpServer())
+        .get(
+          '/v1/restaurants/smash-capitole/products/01a181e3-0000-7000-8000-000000000000',
+        )
+        .expect(404);
+    });
+
+    it('renvoie 400 pour un identifiant de produit invalide', () => {
+      return request(app.getHttpServer())
+        .get('/v1/restaurants/smash-capitole/products/burger')
+        .expect(400);
+    });
   });
 });
