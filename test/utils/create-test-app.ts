@@ -9,13 +9,16 @@ import { configureApp } from '../../src/app.setup';
  * configuration HTTP qu'en production. Les tests e2e nécessitent la base
  * Docker remplie par le seed (`docker compose exec api npm run seed`).
  */
-export async function createTestApp(): Promise<INestApplication<App>> {
+export async function createTestApp(
+  setup?: (app: INestApplication<App>) => void,
+): Promise<INestApplication<App>> {
   const moduleFixture = await Test.createTestingModule({
     imports: [AppModule],
   }).compile();
 
   const app = moduleFixture.createNestApplication<INestApplication<App>>();
   configureApp(app);
+  setup?.(app);
   await app.init();
   return app;
 }
