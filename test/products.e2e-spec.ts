@@ -17,9 +17,10 @@ describe('GET /v1/restaurants/:idOrSlug/products (e2e)', () => {
 
   async function getProducts(
     idOrSlug: string,
+    query = '',
   ): Promise<ProductSummaryResponseDto[]> {
     const response = await request(app.getHttpServer())
-      .get(`/v1/restaurants/${idOrSlug}/products`)
+      .get(`/v1/restaurants/${idOrSlug}/products${query}`)
       .expect(200);
     return response.body as ProductSummaryResponseDto[];
   }
@@ -75,5 +76,84 @@ describe('GET /v1/restaurants/:idOrSlug/products (e2e)', () => {
     return request(app.getHttpServer())
       .get('/v1/restaurants/restaurant-inexistant/products')
       .expect(404);
+  });
+
+  describe('recherche par nom', () => {
+    const names = (products: ProductSummaryResponseDto[]) =>
+      products.map((product) => product.name).sort();
+
+    it('cherche dans le nom sans tenir compte des accents ni de la casse', async () => {
+      const products = await getProducts(
+        'l-estaminet-du-vieux-lille',
+        '?search=CREME%20brulee',
+      );
+
+      expect(names(products)).toEqual(['Crème brûlée à la chicorée']);
+    });
+
+    it.each([
+      ['trattoria-graslin', 'tiramissu', 'Tiramisu'],
+      ['trattoria-graslin', 'margarita', 'Margherita'],
+      ['brasserie-flagey', 'carbonade', 'Carbonnade flamande'],
+    ])(
+      'tolère les fautes de frappe (%s : « %s » → %s)',
+      async (restaurant, search, expected) => {
+        const products = await getProducts(restaurant, `?search=${search}`);
+
+        expect(names(products)).toContain(expected);
+      },
+    );
+
+    it('n’applique pas la tolérance aux recherches très courtes', async () => {
+      // « bao » ressemble vaguement à d'autres noms : en dessous de 4 caractères,
+      // seule la correspondance exacte compte
+      const products = await getProducts('trattoria-graslin', '?search=bao');
+
+      expect(products).toEqual([]);
+    });
+
+    it('ne remonte pas de produits sans rapport', async () => {
+      // « cola » ressemble un peu à « Granola maison » (similarité 0,40, sous le seuil)
+      const products = await getProducts(
+        'green-kitchen-kirchberg',
+        '?search=cola',
+      );
+
+      expect(names(products)).toEqual(['Cola']);
+    });
+
+    it('ne cherche pas dans la description', async () => {
+      // « coleslaw » n'apparaît que dans la description du Crispy Chicken
+      const products = await getProducts('smash-capitole', '?search=coleslaw');
+
+      expect(products).toEqual([]);
+    });
+
+    it('renvoie une liste vide si rien ne correspond', async () => {
+      const products = await getProducts('smash-capitole', '?search=sushi');
+
+      expect(products).toEqual([]);
+    });
+
+    it('traite % et _ comme du texte, pas comme des jokers', async () => {
+      const products = await getProducts('smash-capitole', '?search=%25%25');
+
+      expect(products).toEqual([]);
+    });
+
+    it('renvoie 400 pour une recherche trop courte', () => {
+      return request(app.getHttpServer())
+        .get('/v1/restaurants/smash-capitole/products?search=a')
+        .expect(400);
+    });
+
+    it.each(['vegetarian=true', 'excludeAllergens=gluten', 'sort=price'])(
+      'refuse les paramètres autres que search (%s)',
+      (parameter) => {
+        return request(app.getHttpServer())
+          .get(`/v1/restaurants/smash-capitole/products?${parameter}`)
+          .expect(400);
+      },
+    );
   });
 });

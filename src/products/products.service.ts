@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Brackets, Repository, SelectQueryBuilder } from 'typeorm';
+import { escapeLikePattern } from '../common/sql/escape-like-pattern';
 import { RestaurantsService } from '../restaurants/restaurants.service';
+import { FindProductsQueryDto } from './dto/find-products-query.dto';
 import { ProductSummaryResponseDto } from './dto/product-summary-response.dto';
 import { OptionGroup } from './entities/option-group.entity';
 import { Product } from './entities/product.entity';
+
+const FUZZY_SEARCH_THRESHOLD = 0.5;
+const FUZZY_SEARCH_MIN_LENGTH = 4;
 
 @Injectable()
 export class ProductsService {
@@ -19,25 +24,30 @@ export class ProductsService {
   /**
    * Produits d'un restaurant actif, hors catégories désactivées, avec leur catégorie
    * et leurs allergènes. Non triés : le front regroupe par catégorie et trie.
-   * Trois requêtes au total, quel que soit le nombre de produits.
+   * Recherche facultative sur le nom. Trois requêtes au total, quel que soit
+   * le nombre de produits.
    */
   async findForRestaurant(
     restaurantIdOrSlug: string,
+    { search }: FindProductsQueryDto = {},
   ): Promise<ProductSummaryResponseDto[]> {
     const restaurant = await this.restaurantsService.findActiveByIdOrSlug(
       restaurantIdOrSlug,
       {},
     );
 
-    const products = await this.products
+    const query = this.products
       .createQueryBuilder('product')
       .innerJoinAndSelect('product.category', 'category')
       .leftJoinAndSelect('product.allergens', 'allergen')
       .where('category.restaurantId = :restaurantId', {
         restaurantId: restaurant.id,
       })
-      .andWhere('category.isActive = true')
-      .getMany();
+      .andWhere('category.isActive = true');
+    if (search) {
+      this.applySearch(query, search);
+    }
+    const products = await query.getMany();
 
     const productIdsWithOptions = await this.findProductIdsWithOptions(
       products.map((product) => product.id),
@@ -48,6 +58,30 @@ export class ProductsService {
         product,
         productIdsWithOptions.has(product.id),
       ),
+    );
+  }
+
+  /**
+   * Recherche sur le nom uniquement, sans tenir compte des accents ni de la casse :
+   * le nom contient le texte saisi, ou lui ressemble assez (fautes de frappe).
+   */
+  private applySearch(
+    query: SelectQueryBuilder<Product>,
+    search: string,
+  ): void {
+    query.andWhere(
+      new Brackets((match) => {
+        match.where('unaccent(product.name) ILIKE unaccent(:searchPattern)', {
+          searchPattern: `%${escapeLikePattern(search)}%`,
+        });
+
+        if (search.length >= FUZZY_SEARCH_MIN_LENGTH) {
+          match.orWhere(
+            'word_similarity(unaccent(:searchTerm), unaccent(product.name)) >= :searchThreshold',
+            { searchTerm: search, searchThreshold: FUZZY_SEARCH_THRESHOLD },
+          );
+        }
+      }),
     );
   }
 

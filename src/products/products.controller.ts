@@ -1,4 +1,5 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { FindProductsQueryDto } from './dto/find-products-query.dto';
 import { ProductSummaryResponseDto } from './dto/product-summary-response.dto';
 import { ProductsService } from './products.service';
 
@@ -6,11 +7,12 @@ import { ProductsService } from './products.service';
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
-  /** Plats d'un restaurant, chacun avec sa catégorie. */
+  /** Plats d'un restaurant, chacun avec sa catégorie, avec recherche facultative par nom. */
   @Get()
   findForRestaurant(
     @Param('idOrSlug') idOrSlug: string,
+    @Query() query: FindProductsQueryDto,
   ): Promise<ProductSummaryResponseDto[]> {
-    return this.productsService.findForRestaurant(idOrSlug);
+    return this.productsService.findForRestaurant(idOrSlug, query);
   }
 }
