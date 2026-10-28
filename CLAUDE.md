@@ -28,14 +28,19 @@ Lancement et variables d'environnement : [README.md](README.md).
 ## Base de données
 
 - TypeORM + PostgreSQL. Entités dans `src/<domaine>/entities/`, à déclarer dans
-  `src/database/database.config.ts`.
+  `src/database/entities.ts`. Modèle complet : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#modèle-de-données).
+- Toute entité hérite de `BaseEntity` (`src/common/entities/base.entity.ts`) : `id` UUID v7
+  généré par l'application, `createdAt`, `updatedAt`.
 - `synchronize` est désactivé : tout changement de schéma passe par une migration générée
   (`npm run migration:generate -- src/database/migrations/<Nom>`), relue puis commitée.
+  Les données de référence nécessaires en production (allergènes) vont dans une migration, pas dans le seed.
 - Colonnes en `snake_case` en base (`name: 'restaurant_id'`), propriétés en `camelCase`.
-- Multi-restaurant : chaque catégorie et chaque produit porte un `restaurantId` (référence
-  externe, sans FK). Toute requête doit filtrer par restaurant.
-- Prix en centimes (`priceCents`, entier).
-- Données de dev : `src/database/seeds/` (10 restaurants aux UUID fixes).
+  Indexer explicitement les clés étrangères non couvertes par une contrainte unique.
+- Multi-restaurant : catégories, horaires et options sont rattachés à un restaurant ;
+  un produit l'est via sa catégorie. Toute requête de back-office filtre par restaurant.
+- Le franchisé (`restaurants.owner_user_id`) est une référence externe vers le service Auth.
+- Prix et montants en centimes (`priceCents`, `deliveryFeeCents`..., entiers).
+- Données de dev : `src/database/seeds/` (10 restaurants et franchisés aux UUID fixes).
 - Dépendances `@nestjs/*` : rester sur des versions publiées en CommonJS (Jest ne charge pas l'ESM).
 
 ## Environnement

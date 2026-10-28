@@ -78,13 +78,16 @@ Schéma géré par **TypeORM** avec des migrations versionnées dans `src/databa
 
 ### Données de développement
 
-`npm run seed` crée la carte de **10 restaurants** (Paris ×2, Lyon, Lille, Bordeaux,
-Nantes, Marseille, Bruxelles, Liège, Luxembourg) : 6 catégories et 19 à 21 produits
-chacun, avec prix locaux, spécialités régionales, allergènes et quelques ruptures.
+`npm run seed` crée **10 restaurants** dans 10 villes (France, Belgique, Luxembourg),
+chacun avec son nom, son adresse, ses horaires, ses types de cuisine et sa carte :
+environ 100 produits au total, avec allergènes, options (cuisson, suppléments, sauces,
+tailles) et quelques ruptures.
 
-- Les identifiants des restaurants sont fixes : voir [src/database/seeds/data/restaurants.ts](src/database/seeds/data/restaurants.ts)
-  pour les partager avec les autres services.
-- Le seed est rejouable : il remplace uniquement les données de ces 10 restaurants.
+- Les identifiants des restaurants et de leurs franchisés (`owner_user_id`) sont fixes :
+  voir [src/database/seeds/data/restaurants.ts](src/database/seeds/data/restaurants.ts)
+  pour les partager avec les autres services (Auth, Commande, Livraison).
+- Le seed est rejouable : il **vide** les tables de la carte avant de les remplir
+  (les allergènes, remplis par migration, sont conservés).
 - Il refuse de tourner si `NODE_ENV=production`.
 
 ### Migrations
