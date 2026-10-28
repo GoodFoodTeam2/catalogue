@@ -1,8 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isUUID } from 'class-validator';
-import { Repository } from 'typeorm';
+import { FindOptionsRelations, Repository } from 'typeorm';
 import { Restaurant } from './entities/restaurant.entity';
+
+/** Relations nécessaires à la fiche complète d'un restaurant. */
+const RESTAURANT_DETAIL_RELATIONS: FindOptionsRelations<Restaurant> = {
+  city: { country: true },
+  cuisineTypes: true,
+  openingHours: true,
+};
 
 @Injectable()
 export class RestaurantsService {
@@ -14,17 +21,17 @@ export class RestaurantsService {
   /**
    * Restaurant actif, recherché par identifiant (UUID) ou par slug.
    * Un restaurant inactif est traité comme inexistant pour les clients.
+   * Par défaut, charge les relations de la fiche complète.
    */
-  async findActiveByIdOrSlug(idOrSlug: string): Promise<Restaurant> {
+  async findActiveByIdOrSlug(
+    idOrSlug: string,
+    relations: FindOptionsRelations<Restaurant> = RESTAURANT_DETAIL_RELATIONS,
+  ): Promise<Restaurant> {
     const restaurant = await this.restaurants.findOne({
       where: isUUID(idOrSlug)
         ? { id: idOrSlug, isActive: true }
         : { slug: idOrSlug, isActive: true },
-      relations: {
-        city: { country: true },
-        cuisineTypes: true,
-        openingHours: true,
-      },
+      relations,
     });
 
     if (!restaurant) {
