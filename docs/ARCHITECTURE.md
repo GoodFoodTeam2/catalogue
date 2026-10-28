@@ -44,15 +44,45 @@ données structurées (d'où le choix d'une base SQL).
 Responsabilités du Catalogue :
 
 - Gestion des produits (plats, boissons, desserts) : nom, description, prix, image, allergènes, disponibilité.
-- Gestion des catégories et de la carte / des menus.
+- Gestion des catégories de la carte.
 - Consultation de la carte par les clients (lecture publique, sollicitée lors des pics de commande).
-- Administration de la carte par les administrateurs et les franchisés.
+- Administration de la carte par chaque franchisé (back-office) et par les administrateurs.
 
-Points à arbitrer avec l'équipe (le cahier des charges ne précise pas le service propriétaire) :
+Décisions prises :
 
-- Carte commune au réseau ou carte propre à chaque restaurant franchisé.
-- Promotions (« Service pour les franchisés ») : Catalogue ou service dédié.
-- Stocks et fournisseurs : Catalogue ou service dédié.
+- **Chaque restaurant a sa propre carte** : ses catégories, ses produits, ses prix.
+  Dans le back-office, un franchisé ne voit et ne modifie que la carte de son restaurant.
+- **Le restaurant est une référence externe** : le Catalogue ne stocke que `restaurant_id`
+  (UUID), sans clé étrangère. Les informations du restaurant (nom, adresse, identifiants
+  du franchisé) vivent dans un autre service.
+- **Stocks et fournisseurs** ne font pas partie du Catalogue. Le modèle ne leur ferme pas
+  la porte : un futur service pourra référencer `products.id` et `restaurant_id`.
+
+Point encore à arbitrer : promotions (« Service pour les franchisés ») dans le Catalogue
+ou dans un service dédié.
+
+## Modèle de données
+
+```
+categories                         products
+──────────────────────             ───────────────────────────────
+id            uuid  PK             id             uuid  PK
+restaurant_id uuid  (externe) ◄─┐  restaurant_id  uuid  (externe)
+name          varchar(100)      │  category_id    uuid  FK → categories.id
+description   text              └─ name           varchar(150)
+position      int                  description    text
+created_at    timestamptz          price_cents    int   (TTC, ≥ 0)
+updated_at    timestamptz          allergens      allergen[]  (14 allergènes UE)
+                                   is_vegetarian  bool
+UNIQUE (restaurant_id, name)       is_available   bool  (faux = rupture)
+                                   image_url      varchar(500)
+                                   created_at / updated_at
+                                   UNIQUE (restaurant_id, name)
+```
+
+- Les prix sont stockés **en centimes** (entier) pour éviter les erreurs d'arrondi.
+- Toutes les lectures filtrent par `restaurant_id` (indexé sur les deux tables).
+- Une catégorie qui contient des produits ne peut pas être supprimée (`ON DELETE RESTRICT`).
 
 ## Exigences non fonctionnelles qui concernent le Catalogue
 
@@ -72,8 +102,10 @@ Points à arbitrer avec l'équipe (le cahier des charges ne précise pas le serv
 | Sujet              | Décision                    | Raison                                                   |
 | ------------------ | --------------------------- | -------------------------------------------------------- |
 | SGBD               | PostgreSQL 17               | Base SQL demandée par le cahier des charges ; open source, robuste |
+| ORM                | TypeORM (`@nestjs/typeorm`) | Intégration officielle NestJS, entités en classes        |
+| Évolution du schéma | Migrations TypeORM versionnées | Schéma reproductible, `synchronize` désactivé       |
 | Environnement dev  | Docker Compose + `watch`    | Même environnement pour toute l'équipe, rechargement automatique |
 | Image de prod      | Dockerfile multi-stage      | Image légère, utilisateur non root                       |
 
-Décisions encore ouvertes : ORM (TypeORM ou Prisma), gestion des migrations,
-format des événements RabbitMQ, documentation d'API (OpenAPI/Swagger).
+Décisions encore ouvertes : format des événements RabbitMQ, documentation d'API
+(OpenAPI/Swagger).

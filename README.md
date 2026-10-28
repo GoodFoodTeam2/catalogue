@@ -34,7 +34,16 @@ cp .env.example .env
 docker compose watch
 ```
 
-L'API répond sur <http://localhost:3000> et PostgreSQL sur `localhost:5432`.
+L'API répond sur <http://localhost:3000> et PostgreSQL sur `localhost:5433`.
+Les migrations sont appliquées automatiquement au démarrage de l'API.
+
+```bash
+# 3. Remplir la base avec les données de développement (10 restaurants)
+docker compose exec api npm run seed
+```
+
+> Le port **5433** évite le conflit avec un PostgreSQL installé directement sur la machine
+> (qui occupe souvent 5432). Il se change avec `DB_EXPOSED_PORT`.
 
 ### Comment fonctionne le rechargement
 
@@ -54,6 +63,7 @@ Après un `npm install <paquet>` en local, le conteneur est donc reconstruit aut
 docker compose up -d db            # lancer uniquement la base (si l'API tourne en local)
 docker compose logs -f api         # suivre les logs de l'API
 docker compose exec db psql -U catalogue -d catalogue   # console SQL
+docker compose exec api npm run seed                    # (re)remplir la base
 docker compose down                # arrêter (les données sont conservées)
 docker compose down -v             # arrêter ET supprimer les données de la base
 ```
@@ -61,12 +71,41 @@ docker compose down -v             # arrêter ET supprimer les données de la ba
 Les données PostgreSQL sont stockées dans le volume Docker `goodfood-catalogue_db-data` :
 elles survivent aux redémarrages et aux `docker compose down`.
 
+## Base de données
+
+Schéma géré par **TypeORM** avec des migrations versionnées dans `src/database/migrations/`
+(`synchronize` est désactivé). Le modèle est décrit dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#modèle-de-données).
+
+### Données de développement
+
+`npm run seed` crée la carte de **10 restaurants** (Paris ×2, Lyon, Lille, Bordeaux,
+Nantes, Marseille, Bruxelles, Liège, Luxembourg) : 6 catégories et 19 à 21 produits
+chacun, avec prix locaux, spécialités régionales, allergènes et quelques ruptures.
+
+- Les identifiants des restaurants sont fixes : voir [src/database/seeds/data/restaurants.ts](src/database/seeds/data/restaurants.ts)
+  pour les partager avec les autres services.
+- Le seed est rejouable : il remplace uniquement les données de ces 10 restaurants.
+- Il refuse de tourner si `NODE_ENV=production`.
+
+### Migrations
+
+Après avoir modifié une entité, générer la migration correspondante :
+
+```bash
+# depuis le conteneur
+docker compose exec api npm run migration:generate -- src/database/migrations/NomDeLaMigration
+docker compose exec api npm run migration:run
+docker compose exec api npm run migration:revert   # annuler la dernière
+```
+
+Depuis la machine hôte, préfixer par `DB_HOST=localhost DB_PORT=5433`.
+
 ## Développement sans Docker pour l'API
 
 ```bash
 npm install
 docker compose up -d db   # la base reste dans Docker
-# dans .env, mettre DB_HOST=localhost
+# dans .env, mettre DB_HOST=localhost et DB_PORT=5433
 npm run start:dev
 ```
 
@@ -81,10 +120,11 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `APP_EXPOSED_PORT` | 3000        | Port de l'API exposé sur la machine hôte              |
 | `DB_HOST`          | db          | Hôte PostgreSQL (`db` dans Docker, `localhost` sinon) |
 | `DB_PORT`          | 5432        | Port PostgreSQL vu par l'API                          |
-| `DB_EXPOSED_PORT`  | 5432        | Port PostgreSQL exposé sur la machine hôte            |
+| `DB_EXPOSED_PORT`  | 5433        | Port PostgreSQL exposé sur la machine hôte            |
 | `DB_USER`          | catalogue   | Utilisateur PostgreSQL                                |
 | `DB_PASSWORD`      | catalogue   | Mot de passe PostgreSQL (valeur de dev uniquement)    |
 | `DB_NAME`          | catalogue   | Nom de la base                                        |
+| `DB_RUN_MIGRATIONS`| true        | Appliquer les migrations au démarrage de l'API        |
 
 ## Scripts npm
 
@@ -98,6 +138,10 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `npm run test`         | Tests unitaires                          |
 | `npm run test:e2e`     | Tests end-to-end                         |
 | `npm run test:cov`     | Couverture de tests                      |
+| `npm run seed`         | Remplir la base (données de dev)         |
+| `npm run migration:generate -- <chemin>` | Générer une migration  |
+| `npm run migration:run`    | Appliquer les migrations             |
+| `npm run migration:revert` | Annuler la dernière migration        |
 
 ## Image de production
 

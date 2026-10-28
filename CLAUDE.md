@@ -25,7 +25,22 @@ Lancement et variables d'environnement : [README.md](README.md).
 - Le service ne garde aucun état en mémoire (scalabilité horizontale).
 - Tests unitaires à côté du fichier testé (`*.spec.ts`), tests e2e dans `test/`.
 
+## Base de données
+
+- TypeORM + PostgreSQL. Entités dans `src/<domaine>/entities/`, à déclarer dans
+  `src/database/database.config.ts`.
+- `synchronize` est désactivé : tout changement de schéma passe par une migration générée
+  (`npm run migration:generate -- src/database/migrations/<Nom>`), relue puis commitée.
+- Colonnes en `snake_case` en base (`name: 'restaurant_id'`), propriétés en `camelCase`.
+- Multi-restaurant : chaque catégorie et chaque produit porte un `restaurantId` (référence
+  externe, sans FK). Toute requête doit filtrer par restaurant.
+- Prix en centimes (`priceCents`, entier).
+- Données de dev : `src/database/seeds/` (10 restaurants aux UUID fixes).
+- Dépendances `@nestjs/*` : rester sur des versions publiées en CommonJS (Jest ne charge pas l'ESM).
+
 ## Environnement
 
 - `docker compose watch` lance l'API (`api`) et PostgreSQL (`db`) avec rechargement automatique.
-- Depuis le conteneur, la base est joignable sur `db:5432` ; depuis l'hôte, sur `localhost:5432`.
+- Depuis le conteneur, la base est joignable sur `db:5432` ; depuis l'hôte, sur `localhost:5433`
+  (un PostgreSQL local peut occuper 5432).
+- Seed : `docker compose exec api npm run seed`.
