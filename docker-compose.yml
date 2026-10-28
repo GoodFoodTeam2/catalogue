@@ -13,6 +13,7 @@ services:
       DB_USER: ${DB_USER:-catalogue}
       DB_PASSWORD: ${DB_PASSWORD:-catalogue}
       DB_NAME: ${DB_NAME:-catalogue}
+      DB_RUN_MIGRATIONS: ${DB_RUN_MIGRATIONS:-true}
     ports:
       - '${APP_EXPOSED_PORT:-3000}:${PORT:-3000}'
     depends_on:
@@ -47,7 +48,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-catalogue}
       POSTGRES_DB: ${DB_NAME:-catalogue}
     ports:
-      - '${DB_EXPOSED_PORT:-5432}:5432'
+      - '${DB_EXPOSED_PORT:-5433}:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
