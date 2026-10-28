@@ -2,9 +2,13 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OpeningHour } from './entities/opening-hour.entity';
 import { Restaurant } from './entities/restaurant.entity';
+import { RestaurantsController } from './restaurants.controller';
+import { RestaurantsService } from './restaurants.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Restaurant, OpeningHour])],
-  exports: [TypeOrmModule],
+  controllers: [RestaurantsController],
+  providers: [RestaurantsService],
+  exports: [TypeOrmModule, RestaurantsService],
 })
 export class RestaurantsModule {}
