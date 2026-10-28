@@ -1,42 +1,35 @@
 import {
   Check,
   Column,
-  CreateDateColumn,
   Entity,
-  Index,
   JoinColumn,
+  JoinTable,
+  ManyToMany,
   ManyToOne,
-  PrimaryGeneratedColumn,
+  OneToMany,
   Unique,
-  UpdateDateColumn,
 } from 'typeorm';
-import { Category } from '../../categories/entities/category.entity';
-import { Allergen } from '../enums/allergen.enum';
+import { Allergen } from '../../allergens/entities/allergen.entity';
+import { MenuCategory } from '../../categories/entities/menu-category.entity';
+import { BaseEntity } from '../../common/entities/base.entity';
+import { OptionGroup } from './option-group.entity';
 
 /**
- * Produit vendu par un restaurant. Chaque restaurant gère ses propres produits et prix.
+ * Produit de la carte. Le restaurant se déduit de la catégorie.
  */
 @Entity('products')
-@Unique('UQ_products_restaurant_name', ['restaurantId', 'name'])
-@Check('CHK_products_price_cents_positive', '"price_cents" >= 0')
-export class Product {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
-  /** Identifiant du restaurant, géré par un autre service (référence externe, sans clé étrangère). */
-  @Index('IDX_products_restaurant_id')
-  @Column({ name: 'restaurant_id', type: 'uuid' })
-  restaurantId: string;
-
+@Unique('UQ_products_category_name', ['categoryId', 'name'])
+@Check('CHK_products_price_cents', '"price_cents" >= 0')
+export class Product extends BaseEntity {
   @Column({ name: 'category_id', type: 'uuid' })
   categoryId: string;
 
-  @ManyToOne(() => Category, (category) => category.products, {
+  @ManyToOne(() => MenuCategory, (category) => category.products, {
     nullable: false,
     onDelete: 'RESTRICT',
   })
   @JoinColumn({ name: 'category_id' })
-  category: Category;
+  category: MenuCategory;
 
   @Column({ length: 150 })
   name: string;
@@ -44,18 +37,12 @@ export class Product {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  /** Prix TTC en centimes d'euro (évite les erreurs d'arrondi des décimaux). */
+  /** Prix TTC en centimes d'euro. */
   @Column({ name: 'price_cents', type: 'int' })
   priceCents: number;
 
-  @Column({
-    type: 'enum',
-    enum: Allergen,
-    enumName: 'allergen',
-    array: true,
-    default: '{}',
-  })
-  allergens: Allergen[];
+  @Column({ name: 'image_url', type: 'varchar', length: 500, nullable: true })
+  imageUrl: string | null;
 
   @Column({ name: 'is_vegetarian', default: false })
   isVegetarian: boolean;
@@ -64,12 +51,18 @@ export class Product {
   @Column({ name: 'is_available', default: true })
   isAvailable: boolean;
 
-  @Column({ name: 'image_url', type: 'varchar', length: 500, nullable: true })
-  imageUrl: string | null;
+  /** Ordre d'affichage dans la catégorie (croissant). */
+  @Column({ type: 'int', default: 0 })
+  position: number;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
+  @ManyToMany(() => Allergen)
+  @JoinTable({
+    name: 'product_allergens',
+    joinColumn: { name: 'product_id' },
+    inverseJoinColumn: { name: 'allergen_id' },
+  })
+  allergens: Allergen[];
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
-  updatedAt: Date;
+  @OneToMany(() => OptionGroup, (group) => group.product, { cascade: true })
+  optionGroups: OptionGroup[];
 }
