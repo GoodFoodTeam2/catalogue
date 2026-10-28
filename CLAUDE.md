@@ -25,7 +25,27 @@ Lancement et variables d'environnement : [README.md](README.md).
 - Le service ne garde aucun état en mémoire (scalabilité horizontale).
 - Tests unitaires à côté du fichier testé (`*.spec.ts`), tests e2e dans `test/`.
 
+## Base de données
+
+- TypeORM + PostgreSQL. Entités dans `src/<domaine>/entities/`, à déclarer dans
+  `src/database/entities.ts`. Modèle complet : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#modèle-de-données).
+- Toute entité hérite de `BaseEntity` (`src/common/entities/base.entity.ts`) : `id` UUID v7
+  généré par l'application, `createdAt`, `updatedAt`.
+- `synchronize` est désactivé : tout changement de schéma passe par une migration générée
+  (`npm run migration:generate -- src/database/migrations/<Nom>`), relue puis commitée.
+  Les données de référence nécessaires en production (allergènes) vont dans une migration, pas dans le seed.
+- Colonnes en `snake_case` en base (`name: 'restaurant_id'`), propriétés en `camelCase`.
+  Indexer explicitement les clés étrangères non couvertes par une contrainte unique.
+- Multi-restaurant : catégories, horaires et options sont rattachés à un restaurant ;
+  un produit l'est via sa catégorie. Toute requête de back-office filtre par restaurant.
+- Le franchisé (`restaurants.owner_user_id`) est une référence externe vers le service Auth.
+- Prix et montants en centimes (`priceCents`, `deliveryFeeCents`..., entiers).
+- Données de dev : `src/database/seeds/` (10 restaurants et franchisés aux UUID fixes).
+- Dépendances `@nestjs/*` : rester sur des versions publiées en CommonJS (Jest ne charge pas l'ESM).
+
 ## Environnement
 
 - `docker compose watch` lance l'API (`api`) et PostgreSQL (`db`) avec rechargement automatique.
-- Depuis le conteneur, la base est joignable sur `db:5432` ; depuis l'hôte, sur `localhost:5432`.
+- Depuis le conteneur, la base est joignable sur `db:5432` ; depuis l'hôte, sur `localhost:5433`
+  (un PostgreSQL local peut occuper 5432).
+- Seed : `docker compose exec api npm run seed`.

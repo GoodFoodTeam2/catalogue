@@ -43,16 +43,71 @@ données structurées (d'où le choix d'une base SQL).
 
 Responsabilités du Catalogue :
 
-- Gestion des produits (plats, boissons, desserts) : nom, description, prix, image, allergènes, disponibilité.
-- Gestion des catégories et de la carte / des menus.
-- Consultation de la carte par les clients (lecture publique, sollicitée lors des pics de commande).
-- Administration de la carte par les administrateurs et les franchisés.
+GoodFood est le nom de l'application ; les restaurants franchisés ont chacun leur propre
+nom et leur propre carte, à la manière d'une plateforme comme Uber Eats.
 
-Points à arbitrer avec l'équipe (le cahier des charges ne précise pas le service propriétaire) :
+Responsabilités du Catalogue :
 
-- Carte commune au réseau ou carte propre à chaque restaurant franchisé.
-- Promotions (« Service pour les franchisés ») : Catalogue ou service dédié.
-- Stocks et fournisseurs : Catalogue ou service dédié.
+- Référentiel géographique : pays et villes.
+- Fiche des restaurants : nom, description, adresse, coordonnées GPS, horaires,
+  types de cuisine, conditions de livraison (frais, minimum de commande, temps de préparation).
+- Carte de chaque restaurant : catégories, produits, prix, allergènes, disponibilité,
+  options personnalisables (cuisson, suppléments, sauces...).
+- Consultation par les clients (lecture publique, sollicitée lors des pics de commande).
+- Administration de la carte par chaque franchisé (back-office) et par les administrateurs.
+
+Décisions prises :
+
+- **Chaque restaurant a sa propre carte** : ses catégories, ses produits, ses prix.
+  Dans le back-office, un franchisé ne voit et ne modifie que son restaurant.
+- **Le franchisé est une référence externe** : `restaurants.owner_user_id` pointe vers un
+  utilisateur du service Auth, sans clé étrangère.
+- **Pays et villes appartiennent au Catalogue**, qui porte les restaurants. Les autres services
+  les obtiennent par l'API ou les événements.
+- **Hors périmètre** : utilisateurs, avis et notes, stocks, fournisseurs, commandes,
+  fermetures exceptionnelles (pourront venir plus tard).
+
+Point encore à arbitrer : promotions (« Service pour les franchisés ») dans le Catalogue
+ou dans un service dédié.
+
+## Modèle de données
+
+```mermaid
+erDiagram
+  countries ||--o{ cities : contient
+  cities ||--o{ restaurants : accueille
+  restaurants ||--o{ opening_hours : ouvre
+  restaurants }o--o{ cuisine_types : "restaurant_cuisine_types"
+  restaurants ||--o{ menu_categories : organise
+  menu_categories ||--o{ products : regroupe
+  products }o--o{ allergens : "product_allergens"
+  products ||--o{ option_groups : personnalise
+  option_groups ||--o{ options : offre
+```
+
+| Table                      | Rôle                                                       | Points clés |
+| -------------------------- | ---------------------------------------------------------- | ----------- |
+| `countries`                | Pays                                                       | `iso_code` ISO 3166-1 alpha-2 (unique), `currency_code` ISO 4217 |
+| `cities`                   | Villes                                                     | `timezone` IANA ; unique (`country_id`, `name`) |
+| `restaurants`              | Fiche restaurant                                           | `slug` unique, téléphone E.164, `price_range` 1 à 3, frais en centimes, `owner_user_id` externe |
+| `opening_hours`            | Créneaux hebdomadaires                                     | `day_of_week` ISO 8601 (1 = lundi), `opens_at` < `closes_at`, plusieurs créneaux par jour |
+| `cuisine_types`            | Types de cuisine communs (Burgers, Italienne...)           | `slug` unique, liés aux restaurants par `restaurant_cuisine_types` |
+| `menu_categories`          | Sections de la carte d'un restaurant                       | unique (`restaurant_id`, `name`), `position` |
+| `products`                 | Produits                                                   | `price_cents` ≥ 0, `is_available` (faux = rupture), unique (`category_id`, `name`) |
+| `allergens`                | 14 allergènes réglementaires                               | rempli par migration ; liés aux produits par `product_allergens` |
+| `option_groups`            | Groupe d'options d'un produit (« Cuisson »)                | `min_selections` ≤ `max_selections` |
+| `options`                  | Option d'un groupe (« À point », « Bacon »)                | `price_delta_cents` ≥ 0 |
+
+Conventions :
+
+- Clé primaire `id` en **UUID v7** (RFC 9562), générée par l'application
+  (`src/common/uuid-v7.ts`) : identifiants uniques entre services et triés par date de création.
+- Clés étrangères nommées `<entité>_id` ; tables de liaison à clé primaire composée.
+- Colonnes `created_at` / `updated_at` (`timestamptz`) sur toutes les tables d'entités.
+- Prix et montants **en centimes** (entier) pour éviter les erreurs d'arrondi.
+- Le restaurant d'un produit se déduit de sa catégorie (pas de `restaurant_id` en double).
+- Suppressions : les données propres à un restaurant (horaires, carte, options) sont supprimées
+  en cascade ; une ville, un pays ou une catégorie encore utilisés ne peuvent pas être supprimés.
 
 ## Exigences non fonctionnelles qui concernent le Catalogue
 
@@ -72,8 +127,10 @@ Points à arbitrer avec l'équipe (le cahier des charges ne précise pas le serv
 | Sujet              | Décision                    | Raison                                                   |
 | ------------------ | --------------------------- | -------------------------------------------------------- |
 | SGBD               | PostgreSQL 17               | Base SQL demandée par le cahier des charges ; open source, robuste |
+| ORM                | TypeORM (`@nestjs/typeorm`) | Intégration officielle NestJS, entités en classes        |
+| Évolution du schéma | Migrations TypeORM versionnées | Schéma reproductible, `synchronize` désactivé       |
 | Environnement dev  | Docker Compose + `watch`    | Même environnement pour toute l'équipe, rechargement automatique |
 | Image de prod      | Dockerfile multi-stage      | Image légère, utilisateur non root                       |
 
-Décisions encore ouvertes : ORM (TypeORM ou Prisma), gestion des migrations,
-format des événements RabbitMQ, documentation d'API (OpenAPI/Swagger).
+Décisions encore ouvertes : format des événements RabbitMQ, documentation d'API
+(OpenAPI/Swagger).
