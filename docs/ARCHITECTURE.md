@@ -154,6 +154,27 @@ Décision encore ouverte : format des événements RabbitMQ.
   pour que le front construise le formulaire.
   L'envoi du choix du client relève d'un autre microservice.
 
+## Gestion par les franchisés (back-office)
+
+- **Accès** : routes `/v1/back-office/...`, réservées aux rôles `admin` (tous les
+  restaurants) et `franchisee` (uniquement le restaurant dont il est `owner_user_id`).
+  Contrôle par trois guards : jeton valide (401), rôle (403), accès au restaurant (403/404).
+  **Authentification provisoire** : vérification d'un JWT en attendant la méthode retenue
+  par le microservice Auth ; seul le module `src/auth/` serait à adapter.
+- **Routes séparées de la consultation** : le back-office voit aussi les catégories
+  désactivées et les restaurants inactifs, et exige un jeton, alors que la consultation est
+  publique. Les deux s'appuient sur la même requête (`ProductsService`), paramétrée par
+  `includeInactiveCategories`.
+- **Catégories et produits** : création, modification, suppression. Un nom en doublon
+  renvoie 409 (contraintes d'unicité en base). Une catégorie qui contient des produits ne
+  peut pas être supprimée. **Désactiver un produit** = le passer en rupture
+  (`isAvailable: false`) ; la **suppression** est définitive.
+- **Options** : une option et ses choix se gèrent **en bloc** (`POST`, `PUT`, `DELETE`).
+  Le `PUT` compare les choix envoyés aux choix existants dans une transaction : les
+  identifiants des choix conservés ne changent pas, ce qui protège les paniers du
+  microservice Commande. Une option a toujours au moins un choix. L'ordre des choix n'est
+  pas garanti (pas de position stockée).
+
 Évolutions identifiées :
 
 - **Cache HTTP** des routes de consultation (`Cache-Control`) pour absorber les pics de

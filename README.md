@@ -156,9 +156,51 @@ Les routes `/v1/back-office/...` exigent l'en-tête `Authorization: Bearer <jeto
 | `franchisee` | uniquement le restaurant dont il est propriétaire (`owner_user_id`) |
 | `client` ou autre | refusé (403) |
 
+Dans Swagger (`/docs`), le bouton **Authorize** permet de coller un jeton et de tester ces routes.
+
+Préfixe des routes ci-dessous : `/v1/back-office/restaurants/:restaurantId`.
+
 | Route | Rôle |
 | ----- | ---- |
-| `GET /v1/back-office/restaurants` | Restaurants que l'utilisateur peut gérer |
+| `GET /v1/back-office/restaurants` | Restaurants que l'utilisateur peut gérer (sans préfixe) |
+| **Catégories** | |
+| `GET …/categories` | Toutes les catégories, actives ou non |
+| `POST …/categories` | Créer une catégorie (`name`, `description`, `isActive`) |
+| `PATCH …/categories/:categoryId` | Modifier, activer ou désactiver une catégorie |
+| `DELETE …/categories/:categoryId` | Supprimer une catégorie vide (409 si elle contient des produits) |
+| **Produits** | |
+| `GET …/products` | Tous les produits, y compris ceux des catégories désactivées |
+| `GET …/products/:productId` | Fiche détaillée avec les options |
+| `POST …/products` | Créer un produit (`categoryId`, `name`, `priceCents`, `description`, `imageUrl`, `isVegetarian`, `isAvailable`, `allergens`) |
+| `PATCH …/products/:productId` | Modifier un produit ; `categoryId` le déplace, `isAvailable: false` le **désactive** (visible, en rupture), `allergens` remplace la liste |
+| `DELETE …/products/:productId` | Supprimer définitivement un produit et ses options |
+| **Options** | |
+| `POST …/products/:productId/options` | Créer une option avec ses choix |
+| `PUT …/products/:productId/options/:optionId` | Remplacer une option et ses choix en un seul appel |
+| `DELETE …/products/:productId/options/:optionId` | Supprimer une option et tous ses choix |
+
+#### Options et choix
+
+Le même corps sert à la création (`POST`) et au remplacement (`PUT`) :
+
+```json
+{
+  "label": "Suppléments",
+  "description": "Jusqu’à 3 suppléments",
+  "minSelections": 0,
+  "maxSelections": 3,
+  "choices": [
+    { "id": "01a181f2-…", "label": "Bacon", "priceDeltaCents": 150, "isAvailable": true },
+    { "label": "Oignons frits", "priceDeltaCents": 80 }
+  ]
+}
+```
+
+- Au moins **un choix** ; `minSelections` ≤ `maxSelections` et ≤ nombre de choix.
+- En `PUT` : un choix **avec `id`** est mis à jour (son identifiant est conservé), un choix
+  **sans `id`** est créé, un choix existant **absent** de la liste est supprimé. Le tout en une
+  transaction : en cas d'erreur, rien n'est modifié.
+- L'ordre des choix renvoyés n'est pas garanti.
 
 #### Obtenir un jeton en développement
 
@@ -177,6 +219,7 @@ npm run auth:dev-token -- --role admin                  # jeton administrateur
 | 401 | Back-office : jeton absent, invalide ou expiré |
 | 403 | Back-office : rôle non autorisé ou restaurant d'un autre franchisé |
 | 404 | Restaurant inconnu ou inactif ; produit inexistant, d'un autre restaurant ou dans une catégorie désactivée |
+| 409 | Back-office : nom déjà utilisé (catégorie dans le restaurant, produit dans la catégorie), catégorie qui contient encore des produits |
 
 ## Base de données
 
