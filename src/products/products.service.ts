@@ -12,6 +12,11 @@ import { Product } from './entities/product.entity';
 const FUZZY_SEARCH_THRESHOLD = 0.5;
 const FUZZY_SEARCH_MIN_LENGTH = 4;
 
+interface ProductQueryOptions {
+  search?: string;
+  includeInactiveCategories?: boolean;
+}
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -36,15 +41,28 @@ export class ProductsService {
       restaurantIdOrSlug,
       {},
     );
+    return this.findSummaries(restaurant.id, { search });
+  }
 
-    const query = this.products
-      .createQueryBuilder('product')
-      .innerJoinAndSelect('product.category', 'category')
-      .leftJoinAndSelect('product.allergens', 'allergen')
-      .where('category.restaurantId = :restaurantId', {
-        restaurantId: restaurant.id,
-      })
-      .andWhere('category.isActive = true');
+  async findOneForRestaurant(
+    restaurantIdOrSlug: string,
+    productId: string,
+  ): Promise<ProductDetailResponseDto> {
+    const restaurant = await this.restaurantsService.findActiveByIdOrSlug(
+      restaurantIdOrSlug,
+      {},
+    );
+    return this.findDetail(restaurant.id, productId);
+  }
+
+  async findSummaries(
+    restaurantId: string,
+    { search, includeInactiveCategories = false }: ProductQueryOptions = {},
+  ): Promise<ProductSummaryResponseDto[]> {
+    const query = this.restaurantProductsQuery(
+      restaurantId,
+      includeInactiveCategories,
+    );
     if (search) {
       this.applySearch(query, search);
     }
@@ -62,32 +80,40 @@ export class ProductsService {
     );
   }
 
-  async findOneForRestaurant(
-    restaurantIdOrSlug: string,
+  async findDetail(
+    restaurantId: string,
     productId: string,
+    { includeInactiveCategories = false }: ProductQueryOptions = {},
   ): Promise<ProductDetailResponseDto> {
-    const restaurant = await this.restaurantsService.findActiveByIdOrSlug(
-      restaurantIdOrSlug,
-      {},
-    );
-
-    const product = await this.products
-      .createQueryBuilder('product')
-      .innerJoinAndSelect('product.category', 'category')
-      .leftJoinAndSelect('product.allergens', 'allergen')
+    const product = await this.restaurantProductsQuery(
+      restaurantId,
+      includeInactiveCategories,
+    )
       .leftJoinAndSelect('product.optionGroups', 'optionGroup')
       .leftJoinAndSelect('optionGroup.options', 'option')
-      .where('product.id = :productId', { productId })
-      .andWhere('category.restaurantId = :restaurantId', {
-        restaurantId: restaurant.id,
-      })
-      .andWhere('category.isActive = true')
+      .andWhere('product.id = :productId', { productId })
       .getOne();
 
     if (!product) {
       throw new NotFoundException(`Produit introuvable : ${productId}`);
     }
     return ProductDetailResponseDto.fromEntity(product);
+  }
+
+  private restaurantProductsQuery(
+    restaurantId: string,
+    includeInactiveCategories: boolean,
+  ): SelectQueryBuilder<Product> {
+    const query = this.products
+      .createQueryBuilder('product')
+      .innerJoinAndSelect('product.category', 'category')
+      .leftJoinAndSelect('product.allergens', 'allergen')
+      .where('category.restaurantId = :restaurantId', { restaurantId });
+
+    if (!includeInactiveCategories) {
+      query.andWhere('category.isActive = true');
+    }
+    return query;
   }
 
   private applySearch(
