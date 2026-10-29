@@ -246,6 +246,7 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `npm run build`        | Compiler dans `dist/`                    |
 | `npm run start:prod`   | Lancer la version compilée               |
 | `npm run lint`         | ESLint (avec correction automatique)     |
+| `npm run typecheck`    | Vérifier les types TypeScript de tout le projet |
 | `npm run format`       | Formater le code avec Prettier           |
 | `npm run test`         | Tests unitaires                          |
 | `npm run test:e2e`     | Tests end-to-end (base Docker lancée et remplie par le seed ; depuis l'hôte : `DB_HOST=localhost DB_PORT=5433`) |
