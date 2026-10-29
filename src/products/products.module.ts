@@ -4,8 +4,8 @@ import { Allergen } from '../allergens/entities/allergen.entity';
 import { MenuCategory } from '../categories/entities/menu-category.entity';
 import { RestaurantsModule } from '../restaurants/restaurants.module';
 import { BackOfficeProductsController } from './back-office-products.controller';
-import { OptionGroup } from './entities/option-group.entity';
 import { Product } from './entities/product.entity';
+import { OptionChoice } from './entities/option-choice.entity';
 import { ProductOption } from './entities/product-option.entity';
 import { ProductsManagementService } from './products-management.service';
 import { ProductsController } from './products.controller';
@@ -15,8 +15,8 @@ import { ProductsService } from './products.service';
   imports: [
     TypeOrmModule.forFeature([
       Product,
-      OptionGroup,
       ProductOption,
+      OptionChoice,
       MenuCategory,
       Allergen,
     ]),

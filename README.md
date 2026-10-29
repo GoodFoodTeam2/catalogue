@@ -98,7 +98,7 @@ l'identifiant (UUID) ou le slug du restaurant, par exemple `smash-capitole`.
 | ----- | ---- |
 | `GET /v1/restaurants/:idOrSlug` | Fiche du restaurant : adresse, fuseau horaire, conditions de livraison, types de cuisine, horaires |
 | `GET /v1/restaurants/:idOrSlug/products` | Produits du restaurant, non triés, chacun avec sa catégorie et ses allergènes |
-| `GET /v1/restaurants/:idOrSlug/products/:productId` | Fiche détaillée d'un produit, avec ses groupes d'options |
+| `GET /v1/restaurants/:idOrSlug/products/:productId` | Fiche détaillée d'un produit, avec ses options et leurs choix |
 
 ### Recherche de produits
 
@@ -122,14 +122,15 @@ les fautes de frappe (`tiramissu` trouve « Tiramisu »).
   "category": { "id": "01a181f2-…", "name": "Smash burgers" },
   "allergens": [{ "code": "gluten", "name": "Gluten" }],
   "hasOptions": true,
-  "optionGroups": [
+  "options": [
     {
       "id": "01a181f2-…",
-      "name": "Suppléments",
+      "label": "Suppléments",
+      "description": "Jusqu’à 3 suppléments",
       "minSelections": 0,
       "maxSelections": 3,
-      "options": [
-        { "id": "01a181f2-…", "name": "Bacon", "priceDeltaCents": 150, "isAvailable": true }
+      "choices": [
+        { "id": "01a181f2-…", "label": "Bacon", "priceDeltaCents": 150, "isAvailable": true }
       ]
     }
   ]
@@ -137,8 +138,8 @@ les fautes de frappe (`tiramissu` trouve « Tiramisu »).
 ```
 
 - Prix et suppléments en **centimes**.
-- `isAvailable: false` : produit ou option en rupture, affiché mais non sélectionnable.
-- `minSelections` ≥ 1 : choix obligatoire.
+- `isAvailable: false` : produit ou choix en rupture, affiché mais non sélectionnable.
+- `minSelections` ≥ 1 : option obligatoire ; le client coche entre `minSelections` et `maxSelections` choix.
 
 ### Back-office (franchisés et administrateurs)
 

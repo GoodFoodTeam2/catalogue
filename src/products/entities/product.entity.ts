@@ -12,7 +12,7 @@ import {
 import { Allergen } from '../../allergens/entities/allergen.entity';
 import { MenuCategory } from '../../categories/entities/menu-category.entity';
 import { BaseEntity } from '../../common/entities/base.entity';
-import { OptionGroup } from './option-group.entity';
+import { ProductOption } from './product-option.entity';
 
 /**
  * Produit de la carte. Le restaurant se déduit de la catégorie.
@@ -59,6 +59,8 @@ export class Product extends BaseEntity {
   })
   allergens: Allergen[];
 
-  @OneToMany(() => OptionGroup, (group) => group.product, { cascade: true })
-  optionGroups: OptionGroup[];
+  @OneToMany(() => ProductOption, (option) => option.product, {
+    cascade: true,
+  })
+  options: ProductOption[];
 }

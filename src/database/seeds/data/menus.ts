@@ -1,16 +1,17 @@
 import { AllergenCode } from '../../../allergens/allergen-code.enum';
 
-export interface SeedOption {
-  name: string;
+export interface SeedChoice {
+  label: string;
   priceDeltaCents?: number;
   isAvailable?: boolean;
 }
 
-export interface SeedOptionGroup {
-  name: string;
+export interface SeedOption {
+  label: string;
+  description?: string;
   minSelections: number;
   maxSelections: number;
-  options: SeedOption[];
+  choices: SeedChoice[];
 }
 
 export interface SeedProduct {
@@ -21,7 +22,7 @@ export interface SeedProduct {
   isVegetarian?: boolean;
   /** Faux = en rupture. */
   isAvailable?: boolean;
-  optionGroups?: SeedOptionGroup[];
+  options?: SeedOption[];
 }
 
 export interface SeedMenuCategory {
@@ -48,104 +49,112 @@ const {
 
 // --- Groupes d'options réutilisés ------------------------------------------
 
-const COOKING: SeedOptionGroup = {
-  name: 'Cuisson',
+const COOKING: SeedOption = {
+  label: 'Cuisson',
+  description: 'Choisissez la cuisson de votre viande',
   minSelections: 1,
   maxSelections: 1,
-  options: [{ name: 'Saignant' }, { name: 'À point' }, { name: 'Bien cuit' }],
-};
-
-const BURGER_SIDE: SeedOptionGroup = {
-  name: 'Accompagnement',
-  minSelections: 1,
-  maxSelections: 1,
-  options: [
-    { name: 'Frites maison' },
-    { name: 'Salade verte' },
-    { name: 'Frites de patate douce', priceDeltaCents: 150 },
+  choices: [
+    { label: 'Saignant' },
+    { label: 'À point' },
+    { label: 'Bien cuit' },
   ],
 };
 
-const BURGER_EXTRAS: SeedOptionGroup = {
-  name: 'Suppléments',
+const BURGER_SIDE: SeedOption = {
+  label: 'Accompagnement',
+  minSelections: 1,
+  maxSelections: 1,
+  choices: [
+    { label: 'Frites maison' },
+    { label: 'Salade verte' },
+    { label: 'Frites de patate douce', priceDeltaCents: 150 },
+  ],
+};
+
+const BURGER_EXTRAS: SeedOption = {
+  label: 'Suppléments',
+  description: 'Jusqu’à 3 suppléments',
   minSelections: 0,
   maxSelections: 3,
-  options: [
-    { name: 'Bacon', priceDeltaCents: 150 },
-    { name: 'Cheddar', priceDeltaCents: 100 },
-    { name: 'Œuf au plat', priceDeltaCents: 100 },
-    { name: 'Jalapeños', priceDeltaCents: 80 },
+  choices: [
+    { label: 'Bacon', priceDeltaCents: 150 },
+    { label: 'Cheddar', priceDeltaCents: 100 },
+    { label: 'Œuf au plat', priceDeltaCents: 100 },
+    { label: 'Jalapeños', priceDeltaCents: 80 },
   ],
 };
 
-const FRIES_SAUCES: SeedOptionGroup = {
-  name: 'Sauce',
+const FRIES_SAUCES: SeedOption = {
+  label: 'Sauce',
   minSelections: 0,
   maxSelections: 2,
-  options: [
-    { name: 'Mayonnaise' },
-    { name: 'Andalouse', priceDeltaCents: 50 },
-    { name: 'Samouraï', priceDeltaCents: 50 },
-    { name: 'Américaine', priceDeltaCents: 50 },
+  choices: [
+    { label: 'Mayonnaise' },
+    { label: 'Andalouse', priceDeltaCents: 50 },
+    { label: 'Samouraï', priceDeltaCents: 50 },
+    { label: 'Américaine', priceDeltaCents: 50 },
   ],
 };
 
-const PIZZA_SIZE: SeedOptionGroup = {
-  name: 'Taille',
+const PIZZA_SIZE: SeedOption = {
+  label: 'Taille',
   minSelections: 1,
   maxSelections: 1,
-  options: [
-    { name: 'Normale (29 cm)' },
-    { name: 'Grande (36 cm)', priceDeltaCents: 400 },
+  choices: [
+    { label: 'Normale (29 cm)' },
+    { label: 'Grande (36 cm)', priceDeltaCents: 400 },
   ],
 };
 
-const POKE_BASE: SeedOptionGroup = {
-  name: 'Base',
+const POKE_BASE: SeedOption = {
+  label: 'Base',
   minSelections: 1,
   maxSelections: 1,
-  options: [
-    { name: 'Riz vinaigré' },
-    { name: 'Quinoa', priceDeltaCents: 50 },
-    { name: 'Mesclun' },
+  choices: [
+    { label: 'Riz vinaigré' },
+    { label: 'Quinoa', priceDeltaCents: 50 },
+    { label: 'Mesclun' },
   ],
 };
 
-const POKE_SAUCE: SeedOptionGroup = {
-  name: 'Sauce',
+const POKE_SAUCE: SeedOption = {
+  label: 'Sauce',
+  description: '1 ou 2 sauces au choix',
   minSelections: 1,
   maxSelections: 2,
-  options: [
-    { name: 'Soja sucrée' },
-    { name: 'Mayo spicy' },
-    { name: 'Sésame-ponzu' },
+  choices: [
+    { label: 'Soja sucrée' },
+    { label: 'Mayo spicy' },
+    { label: 'Sésame-ponzu' },
   ],
 };
 
-const POKE_TOPPINGS: SeedOptionGroup = {
-  name: 'Toppings supplémentaires',
+const POKE_TOPPINGS: SeedOption = {
+  label: 'Toppings supplémentaires',
+  description: 'Jusqu’à 3 toppings en plus',
   minSelections: 0,
   maxSelections: 3,
-  options: [
-    { name: 'Avocat', priceDeltaCents: 150 },
-    { name: 'Mangue', priceDeltaCents: 100 },
-    { name: 'Edamame', priceDeltaCents: 80 },
-    { name: 'Œuf mariné', priceDeltaCents: 100, isAvailable: false },
+  choices: [
+    { label: 'Avocat', priceDeltaCents: 150 },
+    { label: 'Mangue', priceDeltaCents: 100 },
+    { label: 'Edamame', priceDeltaCents: 80 },
+    { label: 'Œuf mariné', priceDeltaCents: 100, isAvailable: false },
   ],
 };
 
-const RAMEN_SPICE: SeedOptionGroup = {
-  name: 'Niveau d’épices',
+const RAMEN_SPICE: SeedOption = {
+  label: 'Niveau d’épices',
   minSelections: 1,
   maxSelections: 1,
-  options: [{ name: 'Doux' }, { name: 'Relevé' }, { name: 'Très épicé' }],
+  choices: [{ label: 'Doux' }, { label: 'Relevé' }, { label: 'Très épicé' }],
 };
 
-const SOFT_DRINK_SIZE: SeedOptionGroup = {
-  name: 'Format',
+const SOFT_DRINK_SIZE: SeedOption = {
+  label: 'Format',
   minSelections: 1,
   maxSelections: 1,
-  options: [{ name: '33 cl' }, { name: '50 cl', priceDeltaCents: 100 }],
+  choices: [{ label: '33 cl' }, { label: '50 cl', priceDeltaCents: 100 }],
 };
 
 /** Boissons proposées par la plupart des restaurants. */
@@ -173,7 +182,7 @@ function drinks(extra: SeedProduct[] = []): SeedMenuCategory {
         priceCents: 350,
         allergens: [],
         isVegetarian: true,
-        optionGroups: [SOFT_DRINK_SIZE],
+        options: [SOFT_DRINK_SIZE],
       },
       ...extra,
     ],
@@ -211,7 +220,7 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
           description: 'Frites maison, sauce au poivre',
           priceCents: 2690,
           allergens: [MILK],
-          optionGroups: [COOKING],
+          options: [COOKING],
         },
         {
           name: 'Tartare de bœuf au couteau',
@@ -385,21 +394,21 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
           description: 'Saumon mariné, avocat, edamame, chou rouge, sésame',
           priceCents: 1350,
           allergens: [FISH, SOYBEANS, SESAME],
-          optionGroups: [POKE_BASE, POKE_SAUCE, POKE_TOPPINGS],
+          options: [POKE_BASE, POKE_SAUCE, POKE_TOPPINGS],
         },
         {
           name: 'Poké thon',
           description: 'Thon albacore, mangue, concombre, oignons frits',
           priceCents: 1450,
           allergens: [FISH, SOYBEANS, SESAME, GLUTEN],
-          optionGroups: [POKE_BASE, POKE_SAUCE, POKE_TOPPINGS],
+          options: [POKE_BASE, POKE_SAUCE, POKE_TOPPINGS],
         },
         {
           name: 'Poké poulet teriyaki',
           description: 'Poulet grillé, sauce teriyaki, carottes, maïs',
           priceCents: 1290,
           allergens: [SOYBEANS, SESAME, GLUTEN],
-          optionGroups: [POKE_BASE, POKE_SAUCE, POKE_TOPPINGS],
+          options: [POKE_BASE, POKE_SAUCE, POKE_TOPPINGS],
         },
         {
           name: 'Poké tofu',
@@ -407,7 +416,7 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
           priceCents: 1190,
           allergens: [SOYBEANS, SESAME],
           isVegetarian: true,
-          optionGroups: [POKE_BASE, POKE_SAUCE, POKE_TOPPINGS],
+          options: [POKE_BASE, POKE_SAUCE, POKE_TOPPINGS],
         },
       ],
     },
@@ -463,14 +472,14 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
           priceCents: 1100,
           allergens: [GLUTEN, MILK],
           isVegetarian: true,
-          optionGroups: [PIZZA_SIZE],
+          options: [PIZZA_SIZE],
         },
         {
           name: 'Diavola',
           description: 'Tomate, mozzarella, salami piquant',
           priceCents: 1350,
           allergens: [GLUTEN, MILK],
-          optionGroups: [PIZZA_SIZE],
+          options: [PIZZA_SIZE],
         },
         {
           name: 'Quattro formaggi',
@@ -478,7 +487,7 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
           priceCents: 1450,
           allergens: [GLUTEN, MILK],
           isVegetarian: true,
-          optionGroups: [PIZZA_SIZE],
+          options: [PIZZA_SIZE],
         },
       ],
     },
@@ -589,21 +598,21 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
           description: 'Double steak, cheddar, oignons, pickles, sauce smash',
           priceCents: 1190,
           allergens: [GLUTEN, MILK, EGGS, MUSTARD, SESAME],
-          optionGroups: [BURGER_SIDE, BURGER_EXTRAS],
+          options: [BURGER_SIDE, BURGER_EXTRAS],
         },
         {
           name: 'Le Toulousain',
           description: 'Steak, saucisse de Toulouse, tomme, oignons confits',
           priceCents: 1390,
           allergens: [GLUTEN, MILK, EGGS, MUSTARD, SESAME],
-          optionGroups: [BURGER_SIDE, BURGER_EXTRAS],
+          options: [BURGER_SIDE, BURGER_EXTRAS],
         },
         {
           name: 'Le Crispy Chicken',
           description: 'Poulet pané, coleslaw, sauce barbecue',
           priceCents: 1150,
           allergens: [GLUTEN, EGGS, MILK, SESAME],
-          optionGroups: [BURGER_SIDE, BURGER_EXTRAS],
+          options: [BURGER_SIDE, BURGER_EXTRAS],
         },
         {
           name: 'Le Veggie',
@@ -611,7 +620,7 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
           priceCents: 1150,
           allergens: [GLUTEN, MILK, SESAME, MUSTARD],
           isVegetarian: true,
-          optionGroups: [BURGER_SIDE, BURGER_EXTRAS],
+          options: [BURGER_SIDE, BURGER_EXTRAS],
         },
       ],
     },
@@ -624,7 +633,7 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
           priceCents: 350,
           allergens: [],
           isVegetarian: true,
-          optionGroups: [FRIES_SAUCES],
+          options: [FRIES_SAUCES],
         },
         {
           name: 'Onion rings (×8)',
@@ -695,7 +704,7 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
           description: 'Cuites deux fois au blanc de bœuf',
           priceCents: 450,
           allergens: [],
-          optionGroups: [FRIES_SAUCES],
+          options: [FRIES_SAUCES],
         },
       ],
     },
@@ -762,7 +771,7 @@ export const SEED_MENUS: Record<string, SeedMenuCategory[]> = {
             'Bouillon de porc, chashu, œuf mariné, nouilles fraîches',
           priceCents: 1590,
           allergens: [GLUTEN, EGGS, SOYBEANS, SESAME],
-          optionGroups: [RAMEN_SPICE],
+          options: [RAMEN_SPICE],
         },
         {
           name: 'Gyozas au poulet (×6)',

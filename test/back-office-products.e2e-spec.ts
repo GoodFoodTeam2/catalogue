@@ -106,7 +106,7 @@ describe('Back-office des produits (e2e)', () => {
       imageUrl: 'https://cdn.goodfood.example/e2e.jpg',
       isAvailable: true,
       hasOptions: false,
-      optionGroups: [],
+      options: [],
       category: { id: categoryIds['Smash burgers'] },
     });
     expect(product.allergens.map((allergen) => allergen.code).sort()).toEqual([
@@ -128,7 +128,7 @@ describe('Back-office des produits (e2e)', () => {
       .expect(200);
 
     expect(
-      (response.body as ProductDetailResponseDto).optionGroups.length,
+      (response.body as ProductDetailResponseDto).options.length,
     ).toBeGreaterThan(0);
   });
 

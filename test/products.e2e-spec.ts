@@ -174,7 +174,7 @@ describe('GET /v1/restaurants/:idOrSlug/products (e2e)', () => {
       return response.body as ProductDetailResponseDto;
     }
 
-    it('renvoie la fiche avec les groupes d’options et leurs règles', async () => {
+    it('renvoie la fiche avec les options, leurs règles et leurs choix', async () => {
       const id = await findProductId('smash-capitole', 'Le Classic Smash');
       const detail = await getDetail('smash-capitole', id);
 
@@ -185,35 +185,38 @@ describe('GET /v1/restaurants/:idOrSlug/products (e2e)', () => {
         hasOptions: true,
         category: { name: 'Smash burgers' },
       });
-      const groups = new Map(
-        detail.optionGroups.map((group) => [group.name, group]),
+      const options = new Map(
+        detail.options.map((option) => [option.label, option]),
       );
-      expect(groups.get('Accompagnement')).toMatchObject({
+      expect(options.get('Accompagnement')).toMatchObject({
+        description: null,
         minSelections: 1,
         maxSelections: 1,
       });
-      expect(groups.get('Suppléments')).toMatchObject({
+      expect(options.get('Suppléments')).toMatchObject({
+        description: 'Jusqu’à 3 suppléments',
         minSelections: 0,
         maxSelections: 3,
       });
-      expect(groups.get('Suppléments')?.options).toContainEqual(
+      expect(options.get('Suppléments')?.choices).toContainEqual(
         expect.objectContaining({
-          name: 'Bacon',
+          id: expect.any(String) as string,
+          label: 'Bacon',
           priceDeltaCents: 150,
           isAvailable: true,
         }),
       );
     });
 
-    it('signale les options en rupture', async () => {
+    it('signale les choix en rupture', async () => {
       const id = await findProductId('aloha-chartrons', 'Poké saumon');
       const detail = await getDetail('aloha-chartrons', id);
-      const toppings = detail.optionGroups.find(
-        (group) => group.name === 'Toppings supplémentaires',
+      const toppings = detail.options.find(
+        (option) => option.label === 'Toppings supplémentaires',
       );
 
-      expect(toppings?.options).toContainEqual(
-        expect.objectContaining({ name: 'Œuf mariné', isAvailable: false }),
+      expect(toppings?.choices).toContainEqual(
+        expect.objectContaining({ label: 'Œuf mariné', isAvailable: false }),
       );
     });
 
@@ -221,7 +224,7 @@ describe('GET /v1/restaurants/:idOrSlug/products (e2e)', () => {
       const id = await findProductId('smash-capitole', 'Milkshake vanille');
       const detail = await getDetail('smash-capitole', id);
 
-      expect(detail.optionGroups).toEqual([]);
+      expect(detail.options).toEqual([]);
       expect(detail.hasOptions).toBe(false);
     });
 

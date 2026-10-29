@@ -6,7 +6,7 @@ import { RestaurantsService } from '../restaurants/restaurants.service';
 import { FindProductsQueryDto } from './dto/find-products-query.dto';
 import { ProductDetailResponseDto } from './dto/product-detail-response.dto';
 import { ProductSummaryResponseDto } from './dto/product-summary-response.dto';
-import { OptionGroup } from './entities/option-group.entity';
+import { ProductOption } from './entities/product-option.entity';
 import { Product } from './entities/product.entity';
 
 const FUZZY_SEARCH_THRESHOLD = 0.5;
@@ -23,8 +23,8 @@ export class ProductsService {
     private readonly restaurantsService: RestaurantsService,
     @InjectRepository(Product)
     private readonly products: Repository<Product>,
-    @InjectRepository(OptionGroup)
-    private readonly optionGroups: Repository<OptionGroup>,
+    @InjectRepository(ProductOption)
+    private readonly productOptions: Repository<ProductOption>,
   ) {}
 
   /**
@@ -89,8 +89,8 @@ export class ProductsService {
       restaurantId,
       includeInactiveCategories,
     )
-      .leftJoinAndSelect('product.optionGroups', 'optionGroup')
-      .leftJoinAndSelect('optionGroup.options', 'option')
+      .leftJoinAndSelect('product.options', 'option')
+      .leftJoinAndSelect('option.choices', 'choice')
       .andWhere('product.id = :productId', { productId })
       .getOne();
 
@@ -143,10 +143,10 @@ export class ProductsService {
       return new Set();
     }
 
-    const rows = await this.optionGroups
-      .createQueryBuilder('optionGroup')
-      .select('DISTINCT optionGroup.productId', 'productId')
-      .where('optionGroup.productId IN (:...productIds)', { productIds })
+    const rows = await this.productOptions
+      .createQueryBuilder('option')
+      .select('DISTINCT option.productId', 'productId')
+      .where('option.productId IN (:...productIds)', { productIds })
       .getRawMany<{ productId: string }>();
 
     return new Set(rows.map((row) => row.productId));

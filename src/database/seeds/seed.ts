@@ -18,8 +18,8 @@ import { SEED_RESTAURANTS, SeedRestaurant } from './data/restaurants';
  * c'est une table de référence remplie par migration.
  */
 const SEEDED_TABLES = [
-  'options',
-  'option_groups',
+  'option_choices',
+  'product_options',
   'product_allergens',
   'products',
   'menu_categories',
@@ -71,14 +71,15 @@ async function seedMenu(
         allergens: seedProduct.allergens.map((code) =>
           getOrFail(allergensByCode, code, 'Allergène'),
         ),
-        optionGroups: (seedProduct.optionGroups ?? []).map((group) => ({
-          name: group.name,
-          minSelections: group.minSelections,
-          maxSelections: group.maxSelections,
-          options: group.options.map((option) => ({
-            name: option.name,
-            priceDeltaCents: option.priceDeltaCents ?? 0,
-            isAvailable: option.isAvailable ?? true,
+        options: (seedProduct.options ?? []).map((option) => ({
+          label: option.label,
+          description: option.description ?? null,
+          minSelections: option.minSelections,
+          maxSelections: option.maxSelections,
+          choices: option.choices.map((choice) => ({
+            label: choice.label,
+            priceDeltaCents: choice.priceDeltaCents ?? 0,
+            isAvailable: choice.isAvailable ?? true,
           })),
         })),
       }),
