@@ -140,11 +140,41 @@ les fautes de frappe (`tiramissu` trouve « Tiramisu »).
 - `isAvailable: false` : produit ou option en rupture, affiché mais non sélectionnable.
 - `minSelections` ≥ 1 : choix obligatoire.
 
+### Back-office (franchisés et administrateurs)
+
+> ⚠️ **Authentification provisoire.** En attente de validation de la méthode côté
+> microservice Auth, les routes back-office vérifient un **jeton JWT** (RS256, claims
+> `sub` et `role`) avec la clé publique `AUTH_JWT_PUBLIC_KEY`. **Ce fonctionnement
+> risque de changer** une fois la méthode du service Auth arrêtée.
+
+Les routes `/v1/back-office/...` exigent l'en-tête `Authorization: Bearer <jeton>` :
+
+| Rôle | Accès |
+| ---- | ----- |
+| `admin` | tous les restaurants |
+| `franchisee` | uniquement le restaurant dont il est propriétaire (`owner_user_id`) |
+| `client` ou autre | refusé (403) |
+
+| Route | Rôle |
+| ----- | ---- |
+| `GET /v1/back-office/restaurants` | Restaurants que l'utilisateur peut gérer |
+
+#### Obtenir un jeton en développement
+
+```bash
+npm run auth:dev-keys                                   # une seule fois : clés dans .keys/ (ignoré par git)
+# copier la ligne AUTH_JWT_PUBLIC_KEY affichée dans .env, puis redémarrer l'API
+npm run auth:dev-token -- --restaurant smash-capitole   # jeton du franchisé de Smash Capitole
+npm run auth:dev-token -- --role admin                  # jeton administrateur
+```
+
 ### Erreurs
 
 | Code | Cas |
 | ---- | --- |
 | 400 | Paramètre invalide ou inconnu, identifiant de produit qui n'est pas un UUID |
+| 401 | Back-office : jeton absent, invalide ou expiré |
+| 403 | Back-office : rôle non autorisé ou restaurant d'un autre franchisé |
 | 404 | Restaurant inconnu ou inactif ; produit inexistant, d'un autre restaurant ou dans une catégorie désactivée |
 
 ## Base de données
@@ -205,6 +235,7 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `DB_NAME`          | catalogue   | Nom de la base                                        |
 | `DB_RUN_MIGRATIONS`| true        | Appliquer les migrations au démarrage de l'API        |
 | `ADMINER_EXPOSED_PORT` | 8081    | Port d'Adminer sur la machine hôte                    |
+| `AUTH_JWT_PUBLIC_KEY` | (vide) | Clé publique RS256 du service Auth pour le back-office (**provisoire**) ; vide = back-office refusé (401) |
 
 ## Scripts npm
 
@@ -219,6 +250,8 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `npm run test:e2e`     | Tests end-to-end (base Docker lancée et remplie par le seed ; depuis l'hôte : `DB_HOST=localhost DB_PORT=5433`) |
 | `npm run test:cov`     | Couverture de tests                      |
 | `npm run seed`         | Remplir la base (données de dev)         |
+| `npm run auth:dev-keys` | Générer les clés de dev pour les jetons back-office |
+| `npm run auth:dev-token -- <options>` | Générer un jeton de dev (`--restaurant <slug>`, `--role admin`) |
 | `npm run migration:generate -- <chemin>` | Générer une migration  |
 | `npm run migration:run`    | Appliquer les migrations             |
 | `npm run migration:revert` | Annuler la dernière migration        |

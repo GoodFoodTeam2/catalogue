@@ -14,6 +14,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-catalogue}
       DB_NAME: ${DB_NAME:-catalogue}
       DB_RUN_MIGRATIONS: ${DB_RUN_MIGRATIONS:-true}
+      AUTH_JWT_PUBLIC_KEY: ${AUTH_JWT_PUBLIC_KEY:-}
     ports:
       - '${APP_EXPOSED_PORT:-3000}:${PORT:-3000}'
     depends_on:

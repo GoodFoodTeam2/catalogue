@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isUUID } from 'class-validator';
 import { FindOptionsRelations, Repository } from 'typeorm';
+import { AuthenticatedUser, UserRole } from '../auth/user-role.enum';
 import { Restaurant } from './entities/restaurant.entity';
 
 /** Relations nécessaires à la fiche complète d'un restaurant. */
@@ -38,5 +39,12 @@ export class RestaurantsService {
       throw new NotFoundException(`Restaurant introuvable : ${idOrSlug}`);
     }
     return restaurant;
+  }
+
+  findManageableBy(user: AuthenticatedUser): Promise<Restaurant[]> {
+    return this.restaurants.find({
+      where: user.role === UserRole.ADMIN ? {} : { ownerUserId: user.id },
+      relations: { city: true },
+    });
   }
 }

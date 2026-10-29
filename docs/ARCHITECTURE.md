@@ -62,6 +62,11 @@ Décisions prises :
   Dans le back-office, un franchisé ne voit et ne modifie que son restaurant.
 - **Le franchisé est une référence externe** : `restaurants.owner_user_id` pointe vers un
   utilisateur du service Auth, sans clé étrangère.
+- **Back-office réservé aux administrateurs et aux franchisés** : un franchisé ne gère que
+  le restaurant dont il est propriétaire. **Méthode d'authentification provisoire**, en
+  attente de validation côté microservice Auth : le Catalogue vérifie un JWT signé en RS256
+  (claims `sub`, `role`) avec la clé publique du service Auth. **Elle risque de changer**
+  (introspection, en-têtes posés par Kong...) ; le changement serait limité au module `src/auth/`.
 - **Pays et villes appartiennent au Catalogue**, qui porte les restaurants. Les autres services
   les obtiennent par l'API ou les événements.
 - **Hors périmètre** : utilisateurs, avis et notes, stocks, fournisseurs, commandes,
