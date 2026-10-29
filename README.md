@@ -98,7 +98,7 @@ l'identifiant (UUID) ou le slug du restaurant, par exemple `smash-capitole`.
 | ----- | ---- |
 | `GET /v1/restaurants/:idOrSlug` | Fiche du restaurant : adresse, fuseau horaire, conditions de livraison, types de cuisine, horaires |
 | `GET /v1/restaurants/:idOrSlug/products` | Produits du restaurant, non triés, chacun avec sa catégorie et ses allergènes |
-| `GET /v1/restaurants/:idOrSlug/products/:productId` | Fiche détaillée d'un produit, avec ses groupes d'options |
+| `GET /v1/restaurants/:idOrSlug/products/:productId` | Fiche détaillée d'un produit, avec ses options et leurs choix |
 
 ### Recherche de produits
 
@@ -122,14 +122,15 @@ les fautes de frappe (`tiramissu` trouve « Tiramisu »).
   "category": { "id": "01a181f2-…", "name": "Smash burgers" },
   "allergens": [{ "code": "gluten", "name": "Gluten" }],
   "hasOptions": true,
-  "optionGroups": [
+  "options": [
     {
       "id": "01a181f2-…",
-      "name": "Suppléments",
+      "label": "Suppléments",
+      "description": "Jusqu’à 3 suppléments",
       "minSelections": 0,
       "maxSelections": 3,
-      "options": [
-        { "id": "01a181f2-…", "name": "Bacon", "priceDeltaCents": 150, "isAvailable": true }
+      "choices": [
+        { "id": "01a181f2-…", "label": "Bacon", "priceDeltaCents": 150, "isAvailable": true }
       ]
     }
   ]
@@ -137,15 +138,88 @@ les fautes de frappe (`tiramissu` trouve « Tiramisu »).
 ```
 
 - Prix et suppléments en **centimes**.
-- `isAvailable: false` : produit ou option en rupture, affiché mais non sélectionnable.
-- `minSelections` ≥ 1 : choix obligatoire.
+- `isAvailable: false` : produit ou choix en rupture, affiché mais non sélectionnable.
+- `minSelections` ≥ 1 : option obligatoire ; le client coche entre `minSelections` et `maxSelections` choix.
+
+### Back-office (franchisés et administrateurs)
+
+> ⚠️ **Authentification provisoire.** En attente de validation de la méthode côté
+> microservice Auth, les routes back-office vérifient un **jeton JWT** (RS256, claims
+> `sub` et `role`) avec la clé publique `AUTH_JWT_PUBLIC_KEY`. **Ce fonctionnement
+> risque de changer** une fois la méthode du service Auth arrêtée.
+
+Les routes `/v1/back-office/...` exigent l'en-tête `Authorization: Bearer <jeton>` :
+
+| Rôle | Accès |
+| ---- | ----- |
+| `admin` | tous les restaurants |
+| `franchisee` | uniquement le restaurant dont il est propriétaire (`owner_user_id`) |
+| `client` ou autre | refusé (403) |
+
+Dans Swagger (`/docs`), le bouton **Authorize** permet de coller un jeton et de tester ces routes.
+
+Préfixe des routes ci-dessous : `/v1/back-office/restaurants/:restaurantId`.
+
+| Route | Rôle |
+| ----- | ---- |
+| `GET /v1/back-office/restaurants` | Restaurants que l'utilisateur peut gérer (sans préfixe) |
+| **Catégories** | |
+| `GET …/categories` | Toutes les catégories, actives ou non |
+| `POST …/categories` | Créer une catégorie (`name`, `description`, `isActive`) |
+| `PATCH …/categories/:categoryId` | Modifier, activer ou désactiver une catégorie |
+| `DELETE …/categories/:categoryId` | Supprimer une catégorie vide (409 si elle contient des produits) |
+| **Produits** | |
+| `GET …/products` | Tous les produits, y compris ceux des catégories désactivées |
+| `GET …/products/:productId` | Fiche détaillée avec les options |
+| `POST …/products` | Créer un produit (`categoryId`, `name`, `priceCents`, `description`, `imageUrl`, `isVegetarian`, `isAvailable`, `allergens`) |
+| `PATCH …/products/:productId` | Modifier un produit ; `categoryId` le déplace, `isAvailable: false` le **désactive** (visible, en rupture), `allergens` remplace la liste |
+| `DELETE …/products/:productId` | Supprimer définitivement un produit et ses options |
+| **Options** | |
+| `POST …/products/:productId/options` | Créer une option avec ses choix |
+| `PUT …/products/:productId/options/:optionId` | Remplacer une option et ses choix en un seul appel |
+| `DELETE …/products/:productId/options/:optionId` | Supprimer une option et tous ses choix |
+
+#### Options et choix
+
+Le même corps sert à la création (`POST`) et au remplacement (`PUT`) :
+
+```json
+{
+  "label": "Suppléments",
+  "description": "Jusqu’à 3 suppléments",
+  "minSelections": 0,
+  "maxSelections": 3,
+  "choices": [
+    { "id": "01a181f2-…", "label": "Bacon", "priceDeltaCents": 150, "isAvailable": true },
+    { "label": "Oignons frits", "priceDeltaCents": 80 }
+  ]
+}
+```
+
+- Au moins **un choix** ; `minSelections` ≤ `maxSelections` et ≤ nombre de choix.
+- En `PUT` : un choix **avec `id`** est mis à jour (son identifiant est conservé), un choix
+  **sans `id`** est créé, un choix existant **absent** de la liste est supprimé. Le tout en une
+  transaction : en cas d'erreur, rien n'est modifié.
+- L'ordre des choix renvoyés n'est pas garanti.
+
+#### Obtenir un jeton en développement
+
+```bash
+npm run auth:dev-keys                                   # une seule fois : clés dans .keys/ (ignoré par git)
+# copier la ligne AUTH_JWT_PUBLIC_KEY affichée dans .env, puis redémarrer l'API
+npm run auth:dev-token -- --restaurant smash-capitole   # jeton du franchisé de Smash Capitole
+npm run auth:dev-token -- --role admin                  # jeton administrateur
+```
 
 ### Erreurs
 
 | Code | Cas |
 | ---- | --- |
 | 400 | Paramètre invalide ou inconnu, identifiant de produit qui n'est pas un UUID |
+| 401 | Back-office : jeton absent, invalide ou expiré |
+| 403 | Back-office : rôle non autorisé ou restaurant d'un autre franchisé |
 | 404 | Restaurant inconnu ou inactif ; produit inexistant, d'un autre restaurant ou dans une catégorie désactivée |
+| 409 | Back-office : nom déjà utilisé (catégorie dans le restaurant, produit dans la catégorie), catégorie qui contient encore des produits |
 
 ## Base de données
 
@@ -205,6 +279,7 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `DB_NAME`          | catalogue   | Nom de la base                                        |
 | `DB_RUN_MIGRATIONS`| true        | Appliquer les migrations au démarrage de l'API        |
 | `ADMINER_EXPOSED_PORT` | 8081    | Port d'Adminer sur la machine hôte                    |
+| `AUTH_JWT_PUBLIC_KEY` | (vide) | Clé publique RS256 du service Auth pour le back-office (**provisoire**) ; vide = back-office refusé (401) |
 
 ## Scripts npm
 
@@ -214,11 +289,14 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `npm run build`        | Compiler dans `dist/`                    |
 | `npm run start:prod`   | Lancer la version compilée               |
 | `npm run lint`         | ESLint (avec correction automatique)     |
+| `npm run typecheck`    | Vérifier les types TypeScript de tout le projet |
 | `npm run format`       | Formater le code avec Prettier           |
 | `npm run test`         | Tests unitaires                          |
 | `npm run test:e2e`     | Tests end-to-end (base Docker lancée et remplie par le seed ; depuis l'hôte : `DB_HOST=localhost DB_PORT=5433`) |
 | `npm run test:cov`     | Couverture de tests                      |
 | `npm run seed`         | Remplir la base (données de dev)         |
+| `npm run auth:dev-keys` | Générer les clés de dev pour les jetons back-office |
+| `npm run auth:dev-token -- <options>` | Générer un jeton de dev (`--restaurant <slug>`, `--role admin`) |
 | `npm run migration:generate -- <chemin>` | Générer une migration  |
 | `npm run migration:run`    | Appliquer les migrations             |
 | `npm run migration:revert` | Annuler la dernière migration        |

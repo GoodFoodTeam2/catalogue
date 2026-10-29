@@ -1,31 +1,43 @@
-import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+import {
+  Check,
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+} from 'typeorm';
 import { BaseEntity } from '../../common/entities/base.entity';
-import { OptionGroup } from './option-group.entity';
+import { OptionChoice } from './option-choice.entity';
+import { Product } from './product.entity';
 
-/**
- * Option d'un groupe (« À point », « Bacon +1,50 € »...).
- */
-@Entity('options')
-@Check('CHK_options_price_delta', '"price_delta_cents" >= 0')
+@Entity('product_options')
+@Check('CHK_product_options_min', '"min_selections" >= 0')
+@Check('CHK_product_options_max', '"max_selections" >= "min_selections"')
 export class ProductOption extends BaseEntity {
-  @Index('IDX_options_option_group_id')
-  @Column({ name: 'option_group_id', type: 'uuid' })
-  optionGroupId: string;
+  @Index('IDX_product_options_product_id')
+  @Column({ name: 'product_id', type: 'uuid' })
+  productId: string;
 
-  @ManyToOne(() => OptionGroup, (group) => group.options, {
+  @ManyToOne(() => Product, (product) => product.options, {
     nullable: false,
     onDelete: 'CASCADE',
   })
-  @JoinColumn({ name: 'option_group_id' })
-  optionGroup: OptionGroup;
+  @JoinColumn({ name: 'product_id' })
+  product: Product;
 
   @Column({ length: 100 })
-  name: string;
+  label: string;
 
-  /** Supplément ajouté au prix du produit, en centimes. */
-  @Column({ name: 'price_delta_cents', type: 'int', default: 0 })
-  priceDeltaCents: number;
+  @Column({ type: 'text', nullable: true })
+  description: string | null;
 
-  @Column({ name: 'is_available', default: true })
-  isAvailable: boolean;
+  @Column({ name: 'min_selections', type: 'smallint', default: 0 })
+  minSelections: number;
+
+  @Column({ name: 'max_selections', type: 'smallint', default: 1 })
+  maxSelections: number;
+
+  @OneToMany(() => OptionChoice, (choice) => choice.option, { cascade: true })
+  choices: OptionChoice[];
 }

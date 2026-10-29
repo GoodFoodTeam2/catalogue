@@ -62,6 +62,11 @@ Décisions prises :
   Dans le back-office, un franchisé ne voit et ne modifie que son restaurant.
 - **Le franchisé est une référence externe** : `restaurants.owner_user_id` pointe vers un
   utilisateur du service Auth, sans clé étrangère.
+- **Back-office réservé aux administrateurs et aux franchisés** : un franchisé ne gère que
+  le restaurant dont il est propriétaire. **Méthode d'authentification provisoire**, en
+  attente de validation côté microservice Auth : le Catalogue vérifie un JWT signé en RS256
+  (claims `sub`, `role`) avec la clé publique du service Auth. **Elle risque de changer**
+  (introspection, en-têtes posés par Kong...) ; le changement serait limité au module `src/auth/`.
 - **Pays et villes appartiennent au Catalogue**, qui porte les restaurants. Les autres services
   les obtiennent par l'API ou les événements.
 - **Hors périmètre** : utilisateurs, avis et notes, stocks, fournisseurs, commandes,
@@ -81,8 +86,8 @@ erDiagram
   restaurants ||--o{ menu_categories : organise
   menu_categories ||--o{ products : regroupe
   products }o--o{ allergens : "product_allergens"
-  products ||--o{ option_groups : personnalise
-  option_groups ||--o{ options : offre
+  products ||--o{ product_options : personnalise
+  product_options ||--o{ option_choices : propose
 ```
 
 | Table                      | Rôle                                                       | Points clés |
@@ -95,8 +100,8 @@ erDiagram
 | `menu_categories`          | Sections de la carte d'un restaurant                       | unique (`restaurant_id`, `name`) |
 | `products`                 | Produits                                                   | `price_cents` ≥ 0, `is_available` (faux = rupture), unique (`category_id`, `name`) |
 | `allergens`                | 14 allergènes réglementaires                               | rempli par migration ; liés aux produits par `product_allergens` |
-| `option_groups`            | Groupe d'options d'un produit (« Cuisson »)                | `min_selections` ≤ `max_selections` |
-| `options`                  | Option d'un groupe (« À point », « Bacon »)                | `price_delta_cents` ≥ 0 |
+| `product_options`          | Option d'un produit (« Cuisson », « Suppléments »)         | `label`, `description`, `min_selections` ≤ `max_selections`, au moins un choix |
+| `option_choices`           | Choix d'une option (« À point », « Bacon »)                | `label`, `price_delta_cents` ≥ 0, `is_available` |
 
 Conventions :
 
@@ -144,9 +149,31 @@ Décision encore ouverte : format des événements RabbitMQ.
 - La recherche porte **uniquement sur le nom** du produit. Un produit correspond si son nom
   contient le texte saisi (sans accents ni casse) ou, à partir de 4 caractères, s'il lui
   ressemble assez (`word_similarity` de `pg_trgm` ≥ 0,5, seuil calibré sur le seed).
-- La fiche détaillée d'un produit expose ses groupes d'options (`minSelections`,
-  `maxSelections`, options et suppléments) pour que le front construise le formulaire.
+- La fiche détaillée d'un produit expose ses `options` (`label`, `description`,
+  `minSelections`, `maxSelections`) et leurs `choices` (`label`, supplément, disponibilité)
+  pour que le front construise le formulaire.
   L'envoi du choix du client relève d'un autre microservice.
+
+## Gestion par les franchisés (back-office)
+
+- **Accès** : routes `/v1/back-office/...`, réservées aux rôles `admin` (tous les
+  restaurants) et `franchisee` (uniquement le restaurant dont il est `owner_user_id`).
+  Contrôle par trois guards : jeton valide (401), rôle (403), accès au restaurant (403/404).
+  **Authentification provisoire** : vérification d'un JWT en attendant la méthode retenue
+  par le microservice Auth ; seul le module `src/auth/` serait à adapter.
+- **Routes séparées de la consultation** : le back-office voit aussi les catégories
+  désactivées et les restaurants inactifs, et exige un jeton, alors que la consultation est
+  publique. Les deux s'appuient sur la même requête (`ProductsService`), paramétrée par
+  `includeInactiveCategories`.
+- **Catégories et produits** : création, modification, suppression. Un nom en doublon
+  renvoie 409 (contraintes d'unicité en base). Une catégorie qui contient des produits ne
+  peut pas être supprimée. **Désactiver un produit** = le passer en rupture
+  (`isAvailable: false`) ; la **suppression** est définitive.
+- **Options** : une option et ses choix se gèrent **en bloc** (`POST`, `PUT`, `DELETE`).
+  Le `PUT` compare les choix envoyés aux choix existants dans une transaction : les
+  identifiants des choix conservés ne changent pas, ce qui protège les paniers du
+  microservice Commande. Une option a toujours au moins un choix. L'ordre des choix n'est
+  pas garanti (pas de position stockée).
 
 Évolutions identifiées :
 

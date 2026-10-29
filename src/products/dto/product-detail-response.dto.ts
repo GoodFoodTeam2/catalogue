@@ -1,42 +1,51 @@
+import { ProductOption } from '../entities/product-option.entity';
 import { Product } from '../entities/product.entity';
 import { ProductSummaryResponseDto } from './product-summary-response.dto';
 
-export class ProductOptionResponseDto {
+export class OptionChoiceResponseDto {
   id: string;
-  name: string;
+  label: string;
   priceDeltaCents: number;
   isAvailable: boolean;
 }
 
-export class OptionGroupResponseDto {
+export class ProductOptionResponseDto {
   id: string;
-  name: string;
+  label: string;
+  description: string | null;
   minSelections: number;
   maxSelections: number;
-  options: ProductOptionResponseDto[];
+  choices: OptionChoiceResponseDto[];
+
+  static fromEntity(option: ProductOption): ProductOptionResponseDto {
+    return {
+      id: option.id,
+      label: option.label,
+      description: option.description,
+      minSelections: option.minSelections,
+      maxSelections: option.maxSelections,
+      choices: option.choices.map((choice) => ({
+        id: choice.id,
+        label: choice.label,
+        priceDeltaCents: choice.priceDeltaCents,
+        isAvailable: choice.isAvailable,
+      })),
+    };
+  }
 }
 
 export class ProductDetailResponseDto extends ProductSummaryResponseDto {
-  optionGroups: OptionGroupResponseDto[];
+  options: ProductOptionResponseDto[];
 
   static fromEntity(product: Product): ProductDetailResponseDto {
     return {
       ...ProductSummaryResponseDto.fromEntity(
         product,
-        product.optionGroups.length > 0,
+        product.options.length > 0,
       ),
-      optionGroups: product.optionGroups.map((group) => ({
-        id: group.id,
-        name: group.name,
-        minSelections: group.minSelections,
-        maxSelections: group.maxSelections,
-        options: group.options.map((option) => ({
-          id: option.id,
-          name: option.name,
-          priceDeltaCents: option.priceDeltaCents,
-          isAvailable: option.isAvailable,
-        })),
-      })),
+      options: product.options.map((option) =>
+        ProductOptionResponseDto.fromEntity(option),
+      ),
     };
   }
 }

@@ -19,16 +19,24 @@ describe('Documentation OpenAPI (e2e)', () => {
     return request(app.getHttpServer()).get('/docs').expect(200);
   });
 
-  it('décrit les routes de consultation', async () => {
+  it('décrit les routes de consultation et du back-office', async () => {
     const response = await request(app.getHttpServer())
       .get('/docs-json')
       .expect(200);
     const document = response.body as { paths: Record<string, unknown> };
 
-    expect(Object.keys(document.paths)).toEqual([
-      '/v1/restaurants/{idOrSlug}',
-      '/v1/restaurants/{idOrSlug}/products',
-      '/v1/restaurants/{idOrSlug}/products/{productId}',
-    ]);
+    const paths = Object.keys(document.paths);
+
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        '/v1/restaurants/{idOrSlug}',
+        '/v1/restaurants/{idOrSlug}/products',
+        '/v1/restaurants/{idOrSlug}/products/{productId}',
+        '/v1/back-office/restaurants',
+        '/v1/back-office/restaurants/{restaurantId}/categories',
+        '/v1/back-office/restaurants/{restaurantId}/categories/{categoryId}',
+      ]),
+    );
+    expect(paths.every((path) => path.startsWith('/v1/'))).toBe(true);
   });
 });

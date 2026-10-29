@@ -43,12 +43,26 @@ Types : `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `build`, `perf
 
 Exemples : `feat(produits): ajouter la création de produit`, `fix: corriger le calcul du prix TTC`.
 
+## Vérifications avant commit
+
+Un hook git (`.husky/pre-commit`, installé automatiquement par `npm install`) bloque le commit
+s'il reste des erreurs :
+
+1. **ESLint** sur les fichiers `.ts` indexés (`lint-staged`) : les problèmes corrigeables
+   automatiquement sont corrigés et ré-indexés ; une erreur restante bloque le commit
+   (les warnings sont affichés sans bloquer).
+2. **TypeScript** sur tout le projet (`npm run typecheck`) : une erreur de typage bloque le commit.
+
+Pour lancer les mêmes vérifications à la main : `npx lint-staged` et `npm run typecheck`.
+En cas d'urgence uniquement, `git commit --no-verify` contourne le hook.
+
 ## Pull Requests
 
 Avant d'ouvrir une PR :
 
 ```bash
 npm run lint
+npm run typecheck
 npm run format:check
 npm run test
 npm run build
