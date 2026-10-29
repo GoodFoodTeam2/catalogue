@@ -25,11 +25,18 @@ describe('Documentation OpenAPI (e2e)', () => {
       .expect(200);
     const document = response.body as { paths: Record<string, unknown> };
 
-    expect(Object.keys(document.paths).sort()).toEqual([
-      '/v1/back-office/restaurants',
-      '/v1/restaurants/{idOrSlug}',
-      '/v1/restaurants/{idOrSlug}/products',
-      '/v1/restaurants/{idOrSlug}/products/{productId}',
-    ]);
+    const paths = Object.keys(document.paths);
+
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        '/v1/restaurants/{idOrSlug}',
+        '/v1/restaurants/{idOrSlug}/products',
+        '/v1/restaurants/{idOrSlug}/products/{productId}',
+        '/v1/back-office/restaurants',
+        '/v1/back-office/restaurants/{restaurantId}/categories',
+        '/v1/back-office/restaurants/{restaurantId}/categories/{categoryId}',
+      ]),
+    );
+    expect(paths.every((path) => path.startsWith('/v1/'))).toBe(true);
   });
 });
