@@ -28,7 +28,4 @@ export class ProductOption extends BaseEntity {
 
   @Column({ name: 'is_available', default: true })
   isAvailable: boolean;
-
-  @Column({ type: 'int', default: 0 })
-  position: number;
 }

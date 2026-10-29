@@ -86,6 +86,67 @@ docker compose down -v             # arrêter ET supprimer les données de la ba
 Les données PostgreSQL sont stockées dans le volume Docker `goodfood-catalogue_db-data` :
 elles survivent aux redémarrages et aux `docker compose down`.
 
+## API
+
+Documentation interactive (Swagger) : <http://localhost:3000/docs>
+(spécification OpenAPI brute : <http://localhost:3000/docs-json>).
+
+Toutes les routes sont versionnées (`/v1`) et en lecture seule. `:idOrSlug` accepte
+l'identifiant (UUID) ou le slug du restaurant, par exemple `smash-capitole`.
+
+| Route | Rôle |
+| ----- | ---- |
+| `GET /v1/restaurants/:idOrSlug` | Fiche du restaurant : adresse, fuseau horaire, conditions de livraison, types de cuisine, horaires |
+| `GET /v1/restaurants/:idOrSlug/products` | Produits du restaurant, non triés, chacun avec sa catégorie et ses allergènes |
+| `GET /v1/restaurants/:idOrSlug/products/:productId` | Fiche détaillée d'un produit, avec ses groupes d'options |
+
+### Recherche de produits
+
+`GET /v1/restaurants/smash-capitole/products?search=burger`
+
+Seul paramètre accepté : `search` (2 à 100 caractères), cherché dans le **nom** du produit,
+sans tenir compte des accents ni de la casse. À partir de 4 caractères, la recherche tolère
+les fautes de frappe (`tiramissu` trouve « Tiramisu »).
+
+### Exemple : fiche détaillée d'un produit
+
+```json
+{
+  "id": "01a181f2-…",
+  "name": "Le Classic Smash",
+  "description": "Double steak, cheddar, oignons, pickles, sauce smash",
+  "priceCents": 1190,
+  "imageUrl": null,
+  "isVegetarian": false,
+  "isAvailable": true,
+  "category": { "id": "01a181f2-…", "name": "Smash burgers" },
+  "allergens": [{ "code": "gluten", "name": "Gluten" }],
+  "hasOptions": true,
+  "optionGroups": [
+    {
+      "id": "01a181f2-…",
+      "name": "Suppléments",
+      "minSelections": 0,
+      "maxSelections": 3,
+      "options": [
+        { "id": "01a181f2-…", "name": "Bacon", "priceDeltaCents": 150, "isAvailable": true }
+      ]
+    }
+  ]
+}
+```
+
+- Prix et suppléments en **centimes**.
+- `isAvailable: false` : produit ou option en rupture, affiché mais non sélectionnable.
+- `minSelections` ≥ 1 : choix obligatoire.
+
+### Erreurs
+
+| Code | Cas |
+| ---- | --- |
+| 400 | Paramètre invalide ou inconnu, identifiant de produit qui n'est pas un UUID |
+| 404 | Restaurant inconnu ou inactif ; produit inexistant, d'un autre restaurant ou dans une catégorie désactivée |
+
 ## Base de données
 
 Schéma géré par **TypeORM** avec des migrations versionnées dans `src/database/migrations/`
@@ -155,7 +216,7 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `npm run lint`         | ESLint (avec correction automatique)     |
 | `npm run format`       | Formater le code avec Prettier           |
 | `npm run test`         | Tests unitaires                          |
-| `npm run test:e2e`     | Tests end-to-end                         |
+| `npm run test:e2e`     | Tests end-to-end (base Docker lancée et remplie par le seed ; depuis l'hôte : `DB_HOST=localhost DB_PORT=5433`) |
 | `npm run test:cov`     | Couverture de tests                      |
 | `npm run seed`         | Remplir la base (données de dev)         |
 | `npm run migration:generate -- <chemin>` | Générer une migration  |

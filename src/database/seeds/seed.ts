@@ -51,17 +51,16 @@ async function seedMenu(
 ): Promise<number> {
   let productCount = 0;
 
-  for (const [categoryIndex, seedCategory] of menu.entries()) {
+  for (const seedCategory of menu) {
     const category = await manager.save(
       manager.create(MenuCategory, {
         restaurantId: restaurant.id,
         name: seedCategory.name,
         description: seedCategory.description ?? null,
-        position: categoryIndex + 1,
       }),
     );
 
-    const products = seedCategory.products.map((seedProduct, productIndex) =>
+    const products = seedCategory.products.map((seedProduct) =>
       manager.create(Product, {
         categoryId: category.id,
         name: seedProduct.name,
@@ -69,24 +68,19 @@ async function seedMenu(
         priceCents: seedProduct.priceCents,
         isVegetarian: seedProduct.isVegetarian ?? false,
         isAvailable: seedProduct.isAvailable ?? true,
-        position: productIndex + 1,
         allergens: seedProduct.allergens.map((code) =>
           getOrFail(allergensByCode, code, 'Allergène'),
         ),
-        optionGroups: (seedProduct.optionGroups ?? []).map(
-          (group, groupIndex) => ({
-            name: group.name,
-            minSelections: group.minSelections,
-            maxSelections: group.maxSelections,
-            position: groupIndex + 1,
-            options: group.options.map((option, optionIndex) => ({
-              name: option.name,
-              priceDeltaCents: option.priceDeltaCents ?? 0,
-              isAvailable: option.isAvailable ?? true,
-              position: optionIndex + 1,
-            })),
-          }),
-        ),
+        optionGroups: (seedProduct.optionGroups ?? []).map((group) => ({
+          name: group.name,
+          minSelections: group.minSelections,
+          maxSelections: group.maxSelections,
+          options: group.options.map((option) => ({
+            name: option.name,
+            priceDeltaCents: option.priceDeltaCents ?? 0,
+            isAvailable: option.isAvailable ?? true,
+          })),
+        })),
       }),
     );
     await manager.save(products);

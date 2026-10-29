@@ -92,7 +92,7 @@ erDiagram
 | `restaurants`              | Fiche restaurant                                           | `slug` unique, téléphone E.164, `price_range` 1 à 3, frais en centimes, `owner_user_id` externe |
 | `opening_hours`            | Créneaux hebdomadaires                                     | `day_of_week` ISO 8601 (1 = lundi), `opens_at` < `closes_at`, plusieurs créneaux par jour |
 | `cuisine_types`            | Types de cuisine communs (Burgers, Italienne...)           | `slug` unique, liés aux restaurants par `restaurant_cuisine_types` |
-| `menu_categories`          | Sections de la carte d'un restaurant                       | unique (`restaurant_id`, `name`), `position` |
+| `menu_categories`          | Sections de la carte d'un restaurant                       | unique (`restaurant_id`, `name`) |
 | `products`                 | Produits                                                   | `price_cents` ≥ 0, `is_available` (faux = rupture), unique (`category_id`, `name`) |
 | `allergens`                | 14 allergènes réglementaires                               | rempli par migration ; liés aux produits par `product_allergens` |
 | `option_groups`            | Groupe d'options d'un produit (« Cuisson »)                | `min_selections` ≤ `max_selections` |
@@ -131,6 +131,28 @@ Conventions :
 | Évolution du schéma | Migrations TypeORM versionnées | Schéma reproductible, `synchronize` désactivé       |
 | Environnement dev  | Docker Compose + `watch`    | Même environnement pour toute l'équipe, rechargement automatique |
 | Image de prod      | Dockerfile multi-stage      | Image légère, utilisateur non root                       |
+| API                | REST versionnée (`/v1`), lecture seule pour les clients | Contrats stables pour le front et Kong (ENF-08) |
+| Documentation d'API | OpenAPI / Swagger (`/docs`), générée depuis les DTO | Toujours à jour, testable par le front |
+| Recherche de produits | PostgreSQL : `unaccent` + `pg_trgm` | Recherche par nom sans accents et tolérante aux fautes, sans infrastructure supplémentaire |
 
-Décisions encore ouvertes : format des événements RabbitMQ, documentation d'API
-(OpenAPI/Swagger).
+Décision encore ouverte : format des événements RabbitMQ.
+
+## Consultation par les clients
+
+- Le Catalogue renvoie les produits d'un restaurant **sans les trier ni les regrouper** :
+  le front les regroupe par catégorie et les affiche.
+- La recherche porte **uniquement sur le nom** du produit. Un produit correspond si son nom
+  contient le texte saisi (sans accents ni casse) ou, à partir de 4 caractères, s'il lui
+  ressemble assez (`word_similarity` de `pg_trgm` ≥ 0,5, seuil calibré sur le seed).
+- La fiche détaillée d'un produit expose ses groupes d'options (`minSelections`,
+  `maxSelections`, options et suppléments) pour que le front construise le formulaire.
+  L'envoi du choix du client relève d'un autre microservice.
+
+Évolutions identifiées :
+
+- **Cache HTTP** des routes de consultation (`Cache-Control`) pour absorber les pics de
+  charge : tâche [SCRUM-140](https://goodfood-25-2.atlassian.net/browse/SCRUM-140).
+- **Elasticsearch** : écarté pour la recherche dans la carte d'un restaurant (quelques
+  dizaines de produits, PostgreSQL suffit). À reconsidérer pour une recherche **globale**
+  (tous les restaurants, proximité, autocomplétion), au prix d'un service supplémentaire
+  et d'une synchronisation PostgreSQL → Elasticsearch.
