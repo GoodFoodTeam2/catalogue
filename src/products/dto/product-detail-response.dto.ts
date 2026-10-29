@@ -1,3 +1,4 @@
+import { ProductOption } from '../entities/product-option.entity';
 import { Product } from '../entities/product.entity';
 import { ProductSummaryResponseDto } from './product-summary-response.dto';
 
@@ -15,6 +16,22 @@ export class ProductOptionResponseDto {
   minSelections: number;
   maxSelections: number;
   choices: OptionChoiceResponseDto[];
+
+  static fromEntity(option: ProductOption): ProductOptionResponseDto {
+    return {
+      id: option.id,
+      label: option.label,
+      description: option.description,
+      minSelections: option.minSelections,
+      maxSelections: option.maxSelections,
+      choices: option.choices.map((choice) => ({
+        id: choice.id,
+        label: choice.label,
+        priceDeltaCents: choice.priceDeltaCents,
+        isAvailable: choice.isAvailable,
+      })),
+    };
+  }
 }
 
 export class ProductDetailResponseDto extends ProductSummaryResponseDto {
@@ -26,19 +43,9 @@ export class ProductDetailResponseDto extends ProductSummaryResponseDto {
         product,
         product.options.length > 0,
       ),
-      options: product.options.map((option) => ({
-        id: option.id,
-        label: option.label,
-        description: option.description,
-        minSelections: option.minSelections,
-        maxSelections: option.maxSelections,
-        choices: option.choices.map((choice) => ({
-          id: choice.id,
-          label: choice.label,
-          priceDeltaCents: choice.priceDeltaCents,
-          isAvailable: choice.isAvailable,
-        })),
-      })),
+      options: product.options.map((option) =>
+        ProductOptionResponseDto.fromEntity(option),
+      ),
     };
   }
 }
