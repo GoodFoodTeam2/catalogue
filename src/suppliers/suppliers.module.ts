@@ -6,6 +6,7 @@ import { BackOfficeProductSuppliersController } from './back-office-product-supp
 import { BackOfficeSuppliersController } from './back-office-suppliers.controller';
 import { Supplier } from './entities/supplier.entity';
 import { ProductSuppliersService } from './product-suppliers.service';
+import { SuppliersImportService } from './suppliers-import.service';
 import { SuppliersService } from './suppliers.service';
 
 @Module({
@@ -14,7 +15,11 @@ import { SuppliersService } from './suppliers.service';
     BackOfficeSuppliersController,
     BackOfficeProductSuppliersController,
   ],
-  providers: [SuppliersService, ProductSuppliersService],
+  providers: [
+    SuppliersService,
+    ProductSuppliersService,
+    SuppliersImportService,
+  ],
   exports: [TypeOrmModule],
 })
 export class SuppliersModule {}
