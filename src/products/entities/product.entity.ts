@@ -12,6 +12,7 @@ import {
 import { Allergen } from '../../allergens/entities/allergen.entity';
 import { MenuCategory } from '../../categories/entities/menu-category.entity';
 import { BaseEntity } from '../../common/entities/base.entity';
+import { Supplier } from '../../suppliers/entities/supplier.entity';
 import { ProductOption } from './product-option.entity';
 
 /**
@@ -58,6 +59,15 @@ export class Product extends BaseEntity {
     inverseJoinColumn: { name: 'allergen_id' },
   })
   allergens: Allergen[];
+
+  /** Fournisseurs du plat, tous rattachés au restaurant de sa catégorie. */
+  @ManyToMany(() => Supplier, (supplier) => supplier.products)
+  @JoinTable({
+    name: 'product_suppliers',
+    joinColumn: { name: 'product_id' },
+    inverseJoinColumn: { name: 'supplier_id' },
+  })
+  suppliers: Supplier[];
 
   @OneToMany(() => ProductOption, (option) => option.product, {
     cascade: true,

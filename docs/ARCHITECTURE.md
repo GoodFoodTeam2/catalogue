@@ -53,6 +53,7 @@ Responsabilités du Catalogue :
   types de cuisine, conditions de livraison (frais, minimum de commande, temps de préparation).
 - Carte de chaque restaurant : catégories, produits, prix, allergènes, disponibilité,
   options personnalisables (cuisson, suppléments, sauces...).
+- Fournisseurs de chaque restaurant et plats qu'ils approvisionnent (« Service pour les franchisés »).
 - Consultation par les clients (lecture publique, sollicitée lors des pics de commande).
 - Administration de la carte par chaque franchisé (back-office) et par les administrateurs.
 
@@ -69,7 +70,10 @@ Décisions prises :
   (introspection, en-têtes posés par Kong...) ; le changement serait limité au module `src/auth/`.
 - **Pays et villes appartiennent au Catalogue**, qui porte les restaurants. Les autres services
   les obtiennent par l'API ou les événements.
-- **Hors périmètre** : utilisateurs, avis et notes, stocks, fournisseurs, commandes,
+- **Les fournisseurs appartiennent à un restaurant** : il n'y a pas de référentiel commun au
+  réseau. Chaque franchisé saisit ou importe (CSV) ses propres fournisseurs et les associe à
+  ses plats, sans descendre au niveau des ingrédients.
+- **Hors périmètre** : utilisateurs, avis et notes, stocks, commandes,
   fermetures exceptionnelles (pourront venir plus tard).
 
 Point encore à arbitrer : promotions (« Service pour les franchisés ») dans le Catalogue
@@ -88,6 +92,8 @@ erDiagram
   products }o--o{ allergens : "product_allergens"
   products ||--o{ product_options : personnalise
   product_options ||--o{ option_choices : propose
+  restaurants ||--o{ suppliers : référence
+  products }o--o{ suppliers : "product_suppliers"
 ```
 
 | Table                      | Rôle                                                       | Points clés |
@@ -102,6 +108,7 @@ erDiagram
 | `allergens`                | 14 allergènes réglementaires                               | rempli par migration ; liés aux produits par `product_allergens` |
 | `product_options`          | Option d'un produit (« Cuisson », « Suppléments »)         | `label`, `description`, `min_selections` ≤ `max_selections`, au moins un choix |
 | `option_choices`           | Choix d'une option (« À point », « Bacon »)                | `label`, `price_delta_cents` ≥ 0, `is_available` |
+| `suppliers`                | Fournisseur d'un restaurant                                | unique (`restaurant_id`, `name`), `contact_name`, `email`, téléphone E.164, `notes` ; liés aux produits par `product_suppliers` |
 
 Conventions :
 
@@ -111,8 +118,9 @@ Conventions :
 - Colonnes `created_at` / `updated_at` (`timestamptz`) sur toutes les tables d'entités.
 - Prix et montants **en centimes** (entier) pour éviter les erreurs d'arrondi.
 - Le restaurant d'un produit se déduit de sa catégorie (pas de `restaurant_id` en double).
-- Suppressions : les données propres à un restaurant (horaires, carte, options) sont supprimées
-  en cascade ; une ville, un pays ou une catégorie encore utilisés ne peuvent pas être supprimés.
+- Suppressions : les données propres à un restaurant (horaires, carte, options, fournisseurs)
+  sont supprimées en cascade ; une ville, un pays, une catégorie ou un fournisseur encore
+  utilisés ne peuvent pas être supprimés.
 
 ## Exigences non fonctionnelles qui concernent le Catalogue
 
@@ -174,6 +182,13 @@ Décision encore ouverte : format des événements RabbitMQ.
   identifiants des choix conservés ne changent pas, ce qui protège les paniers du
   microservice Commande. Une option a toujours au moins un choix. L'ordre des choix n'est
   pas garanti (pas de position stockée).
+- **Fournisseurs** : création, modification, suppression (nom en doublon : 409 ; fournisseur
+  associé à des plats : 409). Un plat se voit associer **un ou plusieurs fournisseurs de son
+  restaurant** (liste remplacée en bloc) ; on peut consulter les plats d'un fournisseur.
+- **Import CSV des fournisseurs** : **création uniquement**, jamais de mise à jour ni de
+  suppression. Chaque ligne est validée comme une création ; un nom déjà existant ou en
+  doublon dans le fichier est une erreur. L'import est **tout ou rien** (une transaction) :
+  à la moindre erreur, rien n'est créé et la réponse liste les erreurs par numéro de ligne.
 
 Évolutions identifiées :
 

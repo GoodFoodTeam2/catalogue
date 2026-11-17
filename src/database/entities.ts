@@ -8,6 +8,7 @@ import { OptionChoice } from '../products/entities/option-choice.entity';
 import { ProductOption } from '../products/entities/product-option.entity';
 import { OpeningHour } from '../restaurants/entities/opening-hour.entity';
 import { Restaurant } from '../restaurants/entities/restaurant.entity';
+import { Supplier } from '../suppliers/entities/supplier.entity';
 
 /** Toutes les entités du service, déclarées à TypeORM. */
 export const ENTITIES = [
@@ -21,4 +22,5 @@ export const ENTITIES = [
   Product,
   ProductOption,
   OptionChoice,
+  Supplier,
 ];
