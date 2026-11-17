@@ -1,8 +1,8 @@
 # GoodFood — Microservice Catalogue
 
 Microservice **Catalogue / Produit** du projet de refonte e-commerce **GoodFood**.
-Il gère les produits et la carte (menus) proposés par les restaurants du réseau, et les
-expose aux autres briques du SI via l'API Gateway (Kong).
+Il gère les produits et la carte (menus) proposés par les restaurants du réseau, ainsi que
+leurs fournisseurs, et les expose aux autres briques du SI via l'API Gateway (Kong).
 
 > Contexte, périmètre fonctionnel et choix d'architecture : voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 > Conventions de branches, commits et PR : voir [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -178,6 +178,15 @@ Préfixe des routes ci-dessous : `/v1/back-office/restaurants/:restaurantId`.
 | `POST …/products/:productId/options` | Créer une option avec ses choix |
 | `PUT …/products/:productId/options/:optionId` | Remplacer une option et ses choix en un seul appel |
 | `DELETE …/products/:productId/options/:optionId` | Supprimer une option et tous ses choix |
+| **Fournisseurs** | |
+| `GET …/suppliers` | Fournisseurs du restaurant, triés par nom |
+| `POST …/suppliers` | Créer un fournisseur (`name`, `contactName`, `email`, `phone`, `notes`) |
+| `POST …/suppliers/import` | Importer des fournisseurs depuis un fichier CSV (création uniquement, voir ci-dessous) |
+| `PATCH …/suppliers/:supplierId` | Modifier un fournisseur |
+| `DELETE …/suppliers/:supplierId` | Supprimer un fournisseur (409 s'il est encore associé à des plats) |
+| `GET …/suppliers/:supplierId/products` | Plats approvisionnés par le fournisseur |
+| `GET …/products/:productId/suppliers` | Fournisseurs d'un plat |
+| `PUT …/products/:productId/suppliers` | Remplacer les fournisseurs d'un plat (`supplierIds`, liste vide pour tout retirer) |
 
 #### Options et choix
 
@@ -202,6 +211,50 @@ Le même corps sert à la création (`POST`) et au remplacement (`PUT`) :
   transaction : en cas d'erreur, rien n'est modifié.
 - L'ordre des choix renvoyés n'est pas garanti.
 
+#### Fournisseurs
+
+Chaque restaurant gère ses propres fournisseurs : il n'existe pas de fournisseur commun
+au réseau, et un même nom peut exister dans deux restaurants. Un fournisseur est associé
+à des **plats** (pas à des ingrédients).
+
+- `name` est obligatoire et unique dans le restaurant (150 caractères maximum).
+- `phone` au format E.164 (`+33561000001`), `email` valide ; `contactName`, `email`,
+  `phone` et `notes` sont facultatifs.
+- `PUT …/products/:productId/suppliers` n'accepte que des fournisseurs du même restaurant
+  (400 sinon, avec la liste des identifiants refusés).
+
+#### Import CSV des fournisseurs
+
+`POST …/suppliers/import`, en `multipart/form-data`, fichier dans le champ `file`.
+Exemple prêt à l'emploi : [docs/examples/suppliers.csv](docs/examples/suppliers.csv).
+
+```csv
+name;contactName;email;phone;notes
+Boulangerie Martin;Jeanne Martin;contact@boulangerie-martin.fr;+33561000001;Livraison avant 9 h
+Primeur des Halles;;primeur.halles@example.fr;;
+```
+
+- Fichier `.csv` encodé en UTF-8 (BOM accepté), séparateur `;`, 1 Mo maximum (413 au-delà).
+- En-tête obligatoire ; seule la colonne `name` est requise, les autres colonnes sont
+  `contactName`, `email`, `phone` et `notes`. Une cellule vide équivaut à une valeur absente.
+- **Création uniquement** : l'import ne modifie ni ne supprime aucun fournisseur existant.
+  Un nom déjà présent dans le restaurant, ou en double dans le fichier, est une erreur.
+- **Tout ou rien** : à la moindre erreur, aucun fournisseur n'est créé et la réponse 400
+  liste les erreurs par numéro de ligne du fichier (l'en-tête est la ligne 1).
+
+Succès : `201 { "created": 2 }`. Refus :
+
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": "Import refusé : aucun fournisseur n'a été créé",
+  "errors": [
+    { "line": 3, "errors": ["name « Primeur des Halles » existe déjà dans ce restaurant"] }
+  ]
+}
+```
+
 #### Obtenir un jeton en développement
 
 ```bash
@@ -215,11 +268,12 @@ npm run auth:dev-token -- --role admin                  # jeton administrateur
 
 | Code | Cas |
 | ---- | --- |
-| 400 | Paramètre invalide ou inconnu, identifiant de produit qui n'est pas un UUID |
+| 400 | Paramètre invalide ou inconnu, identifiant de produit qui n'est pas un UUID ; back-office : corps invalide, fournisseur d'un autre restaurant, fichier d'import absent ou invalide |
 | 401 | Back-office : jeton absent, invalide ou expiré |
 | 403 | Back-office : rôle non autorisé ou restaurant d'un autre franchisé |
 | 404 | Restaurant inconnu ou inactif ; produit inexistant, d'un autre restaurant ou dans une catégorie désactivée |
-| 409 | Back-office : nom déjà utilisé (catégorie dans le restaurant, produit dans la catégorie), catégorie qui contient encore des produits |
+| 409 | Back-office : nom déjà utilisé (catégorie ou fournisseur dans le restaurant, produit dans la catégorie), catégorie qui contient encore des produits, fournisseur encore associé à des plats |
+| 413 | Back-office : fichier d'import CSV de plus de 1 Mo |
 
 ## Base de données
 
@@ -231,7 +285,8 @@ Schéma géré par **TypeORM** avec des migrations versionnées dans `src/databa
 `npm run seed` crée **10 restaurants** dans 10 villes (France, Belgique, Luxembourg),
 chacun avec son nom, son adresse, ses horaires, ses types de cuisine et sa carte :
 environ 100 produits au total, avec allergènes, options (cuisson, suppléments, sauces,
-tailles) et quelques ruptures.
+tailles) et quelques ruptures. Chaque restaurant a aussi 3 fournisseurs, associés aux
+plats des catégories qu'ils livrent.
 
 - Les identifiants des restaurants et de leurs franchisés (`owner_user_id`) sont fixes :
   voir [src/database/seeds/data/restaurants.ts](src/database/seeds/data/restaurants.ts)

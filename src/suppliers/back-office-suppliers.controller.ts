@@ -78,7 +78,7 @@ export class BackOfficeSuppliersController {
   @ApiOperation({
     summary: 'Importer des fournisseurs depuis un fichier CSV',
     description:
-      'Création uniquement. Fichier UTF-8, séparateur « ; », en-tête name;contactName;email;phone;notes (seul name est obligatoire). A la moindre erreur, aucun fournisseur n’est créé et la réponse liste les erreurs par numéro de ligne.',
+      'Création uniquement. Fichier UTF-8, séparateur « ; », en-tête name;contactName;email;phone;notes (seul name est obligatoire). À la moindre erreur, aucun fournisseur n’est créé et la réponse liste les erreurs par numéro de ligne.',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -91,6 +91,22 @@ export class BackOfficeSuppliersController {
   @ApiBadRequestResponse({
     description:
       'Fichier absent, illisible, ou lignes invalides (nom déjà existant ou en double, format incorrect)',
+    schema: {
+      example: {
+        statusCode: 400,
+        error: 'Bad Request',
+        message: "Import refusé : aucun fournisseur n'a été créé",
+        errors: [
+          {
+            line: 3,
+            errors: [
+              'name « Boulangerie Martin » existe déjà dans ce restaurant',
+            ],
+          },
+          { line: 4, errors: ['email must be an email'] },
+        ],
+      },
+    },
   })
   @ApiPayloadTooLargeResponse({ description: 'Fichier de plus de 1 Mo' })
   importCsv(
