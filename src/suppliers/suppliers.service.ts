@@ -8,6 +8,7 @@ import { Repository } from 'typeorm';
 import { isUniqueViolation } from '../common/sql/postgres-errors';
 import { Product } from '../products/entities/product.entity';
 import { CreateSupplierDto } from './dto/create-supplier.dto';
+import { SupplierProductResponseDto } from './dto/supplier-product-response.dto';
 import { SupplierResponseDto } from './dto/supplier-response.dto';
 import { UpdateSupplierDto } from './dto/update-supplier.dto';
 import { Supplier } from './entities/supplier.entity';
@@ -56,6 +57,22 @@ export class SuppliersService {
     const supplier = await this.findOneOrFail(restaurantId, supplierId);
     this.suppliers.merge(supplier, dto);
     return SupplierResponseDto.fromEntity(await this.save(supplier));
+  }
+
+  async findProducts(
+    restaurantId: string,
+    supplierId: string,
+  ): Promise<SupplierProductResponseDto[]> {
+    await this.findOneOrFail(restaurantId, supplierId);
+
+    const products = await this.products.find({
+      where: { suppliers: { id: supplierId } },
+      relations: { category: true },
+      order: { name: 'ASC' },
+    });
+    return products.map((product) =>
+      SupplierProductResponseDto.fromEntity(product),
+    );
   }
 
   async remove(restaurantId: string, supplierId: string): Promise<void> {

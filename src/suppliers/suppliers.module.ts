@@ -2,14 +2,19 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Product } from '../products/entities/product.entity';
 import { RestaurantsModule } from '../restaurants/restaurants.module';
+import { BackOfficeProductSuppliersController } from './back-office-product-suppliers.controller';
 import { BackOfficeSuppliersController } from './back-office-suppliers.controller';
 import { Supplier } from './entities/supplier.entity';
+import { ProductSuppliersService } from './product-suppliers.service';
 import { SuppliersService } from './suppliers.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Supplier, Product]), RestaurantsModule],
-  controllers: [BackOfficeSuppliersController],
-  providers: [SuppliersService],
+  controllers: [
+    BackOfficeSuppliersController,
+    BackOfficeProductSuppliersController,
+  ],
+  providers: [SuppliersService, ProductSuppliersService],
   exports: [TypeOrmModule],
 })
 export class SuppliersModule {}

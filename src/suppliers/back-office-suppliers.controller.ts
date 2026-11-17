@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { BackOfficeRestaurant } from '../auth/decorators/back-office.decorator';
 import { CreateSupplierDto } from './dto/create-supplier.dto';
+import { SupplierProductResponseDto } from './dto/supplier-product-response.dto';
 import { SupplierResponseDto } from './dto/supplier-response.dto';
 import { UpdateSupplierDto } from './dto/update-supplier.dto';
 import { SuppliersService } from './suppliers.service';
@@ -53,6 +54,18 @@ export class BackOfficeSuppliersController {
     @Body() dto: CreateSupplierDto,
   ): Promise<SupplierResponseDto> {
     return this.suppliersService.create(restaurantId, dto);
+  }
+
+  @Get(':supplierId/products')
+  @ApiOperation({
+    summary: 'Plats approvisionnés par un fournisseur, triés par nom',
+  })
+  @ApiNotFoundResponse({ description: 'Fournisseur absent de ce restaurant' })
+  findProducts(
+    @Param('restaurantId', ParseUUIDPipe) restaurantId: string,
+    @Param('supplierId', ParseUUIDPipe) supplierId: string,
+  ): Promise<SupplierProductResponseDto[]> {
+    return this.suppliersService.findProducts(restaurantId, supplierId);
   }
 
   @Patch(':supplierId')
