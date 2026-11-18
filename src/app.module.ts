@@ -10,6 +10,7 @@ import { buildDataSourceOptions } from './database/database.config';
 import { GeographyModule } from './geography/geography.module';
 import { ProductsModule } from './products/products.module';
 import { RestaurantsModule } from './restaurants/restaurants.module';
+import { SuppliersModule } from './suppliers/suppliers.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { RestaurantsModule } from './restaurants/restaurants.module';
     CategoriesModule,
     AllergensModule,
     ProductsModule,
+    SuppliersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

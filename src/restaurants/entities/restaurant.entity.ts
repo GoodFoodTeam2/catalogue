@@ -13,6 +13,7 @@ import { MenuCategory } from '../../categories/entities/menu-category.entity';
 import { BaseEntity } from '../../common/entities/base.entity';
 import { CuisineType } from '../../cuisine-types/entities/cuisine-type.entity';
 import { City } from '../../geography/entities/city.entity';
+import { Supplier } from '../../suppliers/entities/supplier.entity';
 import { OpeningHour } from './opening-hour.entity';
 
 /** PostgreSQL renvoie les `numeric` en chaîne : conversion en nombre. */
@@ -119,6 +120,9 @@ export class Restaurant extends BaseEntity {
 
   @OneToMany(() => MenuCategory, (category) => category.restaurant)
   menuCategories: MenuCategory[];
+
+  @OneToMany(() => Supplier, (supplier) => supplier.restaurant)
+  suppliers: Supplier[];
 
   @ManyToMany(() => CuisineType)
   @JoinTable({

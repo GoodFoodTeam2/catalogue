@@ -8,7 +8,7 @@ export function setupSwagger(app: INestApplication): void {
     .setTitle('GoodFood — Catalogue')
     .setDescription(
       [
-        'Consultation des restaurants et de leurs produits, et back-office de gestion de la carte.',
+        'Consultation des restaurants et de leurs produits, et back-office de gestion de la carte et des fournisseurs.',
         '',
         '**Back-office : authentification provisoire.** En attente de validation de la méthode côté microservice Auth, ' +
           'les routes `/v1/back-office/...` vérifient un jeton JWT (RS256, claims `sub` et `role`). ' +

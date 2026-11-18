@@ -7,17 +7,21 @@ import { Country } from '../../geography/entities/country.entity';
 import { Product } from '../../products/entities/product.entity';
 import { OpeningHour } from '../../restaurants/entities/opening-hour.entity';
 import { Restaurant } from '../../restaurants/entities/restaurant.entity';
+import { Supplier } from '../../suppliers/entities/supplier.entity';
 import dataSource from '../data-source';
 import { SEED_CUISINE_TYPES } from './data/cuisine-types';
 import { SEED_CITIES, SEED_COUNTRIES } from './data/geography';
 import { SEED_MENUS, SeedMenuCategory } from './data/menus';
 import { SEED_RESTAURANTS, SeedRestaurant } from './data/restaurants';
+import { SEED_SUPPLIERS, SeedSupplier } from './data/suppliers';
 
 /**
  * Tables vidées avant le seed. `allergens` n'en fait pas partie :
  * c'est une table de référence remplie par migration.
  */
 const SEEDED_TABLES = [
+  'product_suppliers',
+  'suppliers',
   'option_choices',
   'product_options',
   'product_allergens',
@@ -48,6 +52,7 @@ async function seedMenu(
   restaurant: Restaurant,
   menu: SeedMenuCategory[],
   allergensByCode: Map<string, Allergen>,
+  suppliersByCategory: Map<string, Supplier[]>,
 ): Promise<number> {
   let productCount = 0;
 
@@ -71,6 +76,7 @@ async function seedMenu(
         allergens: seedProduct.allergens.map((code) =>
           getOrFail(allergensByCode, code, 'Allergène'),
         ),
+        suppliers: suppliersByCategory.get(seedCategory.name) ?? [],
         options: (seedProduct.options ?? []).map((option) => ({
           label: option.label,
           description: option.description ?? null,
@@ -89,6 +95,42 @@ async function seedMenu(
   }
 
   return productCount;
+}
+
+async function seedSuppliers(
+  manager: EntityManager,
+  restaurant: Restaurant,
+  seedSuppliers: SeedSupplier[],
+  menu: SeedMenuCategory[],
+): Promise<Map<string, Supplier[]>> {
+  const categoryNames = new Set(menu.map((category) => category.name));
+  const suppliersByCategory = new Map<string, Supplier[]>();
+
+  for (const seedSupplier of seedSuppliers) {
+    const supplier = await manager.save(
+      manager.create(Supplier, {
+        restaurantId: restaurant.id,
+        name: seedSupplier.name,
+        contactName: seedSupplier.contactName ?? null,
+        email: seedSupplier.email ?? null,
+        phone: seedSupplier.phone ?? null,
+        notes: seedSupplier.notes ?? null,
+      }),
+    );
+    for (const categoryName of seedSupplier.categories) {
+      if (!categoryNames.has(categoryName)) {
+        throw new Error(
+          `Catégorie introuvable pour ${supplier.name} : ${categoryName}`,
+        );
+      }
+      suppliersByCategory.set(categoryName, [
+        ...(suppliersByCategory.get(categoryName) ?? []),
+        supplier,
+      ]);
+    }
+  }
+
+  return suppliersByCategory;
 }
 
 function toOpeningHours(seed: SeedRestaurant): Partial<OpeningHour>[] {
@@ -179,14 +221,24 @@ async function seed(): Promise<void> {
       if (!menu) {
         throw new Error(`Carte introuvable : ${seedRestaurant.slug}`);
       }
+      const seedRestaurantSuppliers = SEED_SUPPLIERS[seedRestaurant.slug] ?? [];
+      const suppliersByCategory = await seedSuppliers(
+        manager,
+        restaurant,
+        seedRestaurantSuppliers,
+        menu,
+      );
       const productCount = await seedMenu(
         manager,
         restaurant,
         menu,
         allergensByCode,
+        suppliersByCategory,
       );
 
-      console.log(`${restaurant.name} : ${productCount} produits`);
+      console.log(
+        `${restaurant.name} : ${productCount} produits, ${seedRestaurantSuppliers.length} fournisseurs`,
+      );
     }
   });
 
