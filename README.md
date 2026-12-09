@@ -276,6 +276,14 @@ npm run auth:dev-token -- --role admin                  # jeton administrateur
 | 409 | Back-office : nom déjà utilisé (catégorie ou fournisseur dans le restaurant, produit dans la catégorie), catégorie qui contient encore des produits, fournisseur encore associé à des plats |
 | 413 | Back-office : fichier d'import CSV de plus de 1 Mo |
 
+### Journaux
+
+Une ligne par requête terminée (`[HTTP] GET /v1/restaurants/smash-capitole 200 12.3ms request_id=…`) :
+méthode, chemin sans chaîne de requête, statut, durée et identifiant `X-Kong-Request-Id` posé
+par Kong (`-` hors de Kong). La Livraison transmet le même en-tête quand elle lit un
+restaurant : une requête se suit de Kong au Catalogue. Aucun en-tête (jeton, cookie) n'est
+journalisé.
+
 ## Base de données
 
 Schéma géré par **TypeORM** avec des migrations versionnées dans `src/database/migrations/`
