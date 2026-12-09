@@ -1,4 +1,4 @@
-// PROVISOIRE : noms de rôles supposés, à aligner avec le microservice Auth.
+// Rôles du Catalogue ; leur nom dans le jeton de l'Auth est dans `auth-token.ts`.
 export enum UserRole {
   ADMIN = 'admin',
   FRANCHISEE = 'franchisee',

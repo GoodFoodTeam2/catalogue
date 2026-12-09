@@ -25,7 +25,6 @@
     "migration:run": "npm run typeorm -- migration:run",
     "migration:revert": "npm run typeorm -- migration:revert",
     "seed": "ts-node src/database/seeds/seed.ts",
-    "auth:dev-keys": "ts-node scripts/auth-dev-keys.ts",
     "auth:dev-token": "ts-node scripts/auth-dev-token.ts",
     "prepare": "husky"
   },

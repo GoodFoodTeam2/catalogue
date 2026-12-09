@@ -10,10 +10,9 @@ export function setupSwagger(app: INestApplication): void {
       [
         'Consultation des restaurants et de leurs produits, et back-office de gestion de la carte et des fournisseurs.',
         '',
-        '**Back-office : authentification provisoire.** En attente de validation de la méthode côté microservice Auth, ' +
-          'les routes `/v1/back-office/...` vérifient un jeton JWT (RS256, claims `sub` et `role`). ' +
-          'Ce fonctionnement risque de changer. En développement : `npm run auth:dev-token -- --restaurant <slug>` ' +
-          'puis bouton **Authorize**.',
+        '**Back-office** : les routes `/v1/back-office/...` vérifient le jeton du microservice Auth ' +
+          '(JWT HS256 signé avec la clé partagée `JWT_SIGNING_KEY`, claims `sub` et `role`). ' +
+          'En développement : `npm run auth:dev-token -- --restaurant <slug>` puis bouton **Authorize**.',
       ].join('\n'),
     )
     .setVersion('1')
@@ -21,7 +20,7 @@ export function setupSwagger(app: INestApplication): void {
       type: 'http',
       scheme: 'bearer',
       bearerFormat: 'JWT',
-      description: 'Jeton du service Auth (provisoire)',
+      description: 'Jeton du service Auth (JWT HS256)',
     })
     .build();
 
