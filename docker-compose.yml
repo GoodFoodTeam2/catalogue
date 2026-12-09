@@ -19,6 +19,13 @@ services:
       JWT_AUDIENCE: ${JWT_AUDIENCE:-GoodFood.Services}
     ports:
       - '${APP_EXPOSED_PORT:-3000}:${PORT:-3000}'
+    networks:
+      default:
+      # Réseau partagé avec l'API Gateway (repo gateway) : Kong joint l'API sous ce nom,
+      # sur le port interne du conteneur.
+      goodfood:
+        aliases:
+          - catalogue
     depends_on:
       db:
         condition: service_healthy
@@ -73,3 +80,9 @@ services:
 
 volumes:
   db-data:
+
+# Réseau partagé par les microservices et Kong, déclaré sous le même nom dans chaque repo :
+# créé par le premier projet démarré, quel qu'il soit.
+networks:
+  goodfood:
+    name: goodfood
