@@ -64,10 +64,9 @@ Décisions prises :
 - **Le franchisé est une référence externe** : `restaurants.owner_user_id` pointe vers un
   utilisateur du service Auth, sans clé étrangère.
 - **Back-office réservé aux administrateurs et aux franchisés** : un franchisé ne gère que
-  le restaurant dont il est propriétaire. **Méthode d'authentification provisoire**, en
-  attente de validation côté microservice Auth : le Catalogue vérifie un JWT signé en RS256
-  (claims `sub`, `role`) avec la clé publique du service Auth. **Elle risque de changer**
-  (introspection, en-têtes posés par Kong...) ; le changement serait limité au module `src/auth/`.
+  le restaurant dont il est propriétaire. Le Catalogue vérifie le jeton du microservice Auth
+  (JWT HS256 signé avec la clé partagée `JWT_SIGNING_KEY`, claims `sub`, `role`, `iss`, `aud`),
+  comme les autres services et Kong ; vérification limitée au module `src/auth/`.
 - **Pays et villes appartiennent au Catalogue**, qui porte les restaurants. Les autres services
   les obtiennent par l'API ou les événements.
 - **Les fournisseurs appartiennent à un restaurant** : il n'y a pas de référentiel commun au
@@ -167,8 +166,8 @@ Décision encore ouverte : format des événements RabbitMQ.
 - **Accès** : routes `/v1/back-office/...`, réservées aux rôles `admin` (tous les
   restaurants) et `franchisee` (uniquement le restaurant dont il est `owner_user_id`).
   Contrôle par trois guards : jeton valide (401), rôle (403), accès au restaurant (403/404).
-  **Authentification provisoire** : vérification d'un JWT en attendant la méthode retenue
-  par le microservice Auth ; seul le module `src/auth/` serait à adapter.
+  Jeton du microservice Auth (HS256, rôles `Admin`, `Franchise`, `Client`), vérifié dans
+  `src/auth/`.
 - **Routes séparées de la consultation** : le back-office voit aussi les catégories
   désactivées et les restaurants inactifs, et exige un jeton, alors que la consultation est
   publique. Les deux s'appuient sur la même requête (`ProductsService`), paramétrée par
