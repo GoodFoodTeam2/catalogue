@@ -143,10 +143,12 @@ les fautes de frappe (`tiramissu` trouve « Tiramisu »).
 
 ### Back-office (franchisés et administrateurs)
 
-> ⚠️ **Authentification provisoire.** En attente de validation de la méthode côté
-> microservice Auth, les routes back-office vérifient un **jeton JWT** (RS256, claims
-> `sub` et `role`) avec la clé publique `AUTH_JWT_PUBLIC_KEY`. **Ce fonctionnement
-> risque de changer** une fois la méthode du service Auth arrêtée.
+Jetons du microservice Auth (dépôt `auth`, `TokenService`), comme la Commande, la Livraison,
+le Reporting et Kong : JWT signé en **HS256** avec la clé partagée `JWT_SIGNING_KEY` (même
+valeur que dans l'Auth et Kong). Vérifiés : signature (tout autre algorithme est refusé),
+`exp` et `nbf` (60 s de tolérance), `iss` (`GoodFood.Auth`) et `aud` (`GoodFood.Services`).
+Rôles de l'Auth : `Admin` → `admin`, `Franchise` → `franchisee`, `Client` → `client` ;
+`Courier` et `InternalService` n'ont aucune route ici (jeton refusé, `401`).
 
 Les routes `/v1/back-office/...` exigent l'en-tête `Authorization: Bearer <jeton>` :
 
@@ -258,8 +260,7 @@ Succès : `201 { "created": 2 }`. Refus :
 #### Obtenir un jeton en développement
 
 ```bash
-npm run auth:dev-keys                                   # une seule fois : clés dans .keys/ (ignoré par git)
-# copier la ligne AUTH_JWT_PUBLIC_KEY affichée dans .env, puis redémarrer l'API
+# JWT_SIGNING_KEY dans .env : même valeur que dans le .env du dépôt auth
 npm run auth:dev-token -- --restaurant smash-capitole   # jeton du franchisé de Smash Capitole
 npm run auth:dev-token -- --role admin                  # jeton administrateur
 ```
@@ -334,7 +335,9 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `DB_NAME`          | catalogue   | Nom de la base                                        |
 | `DB_RUN_MIGRATIONS`| true        | Appliquer les migrations au démarrage de l'API        |
 | `ADMINER_EXPOSED_PORT` | 8081    | Port d'Adminer sur la machine hôte                    |
-| `AUTH_JWT_PUBLIC_KEY` | (vide) | Clé publique RS256 du service Auth pour le back-office (**provisoire**) ; vide = back-office refusé (401) |
+| `JWT_SIGNING_KEY` | (vide) | Clé partagée des jetons de l'Auth (HS256), même valeur que `JWT_SIGNING_KEY` du dépôt auth et de Kong ; vide = back-office refusé (401) |
+| `JWT_ISSUER` | GoodFood.Auth | Émetteur attendu (`iss`) |
+| `JWT_AUDIENCE` | GoodFood.Services | Audience attendue (`aud`) |
 
 ## Scripts npm
 
@@ -350,8 +353,7 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `npm run test:e2e`     | Tests end-to-end (base Docker lancée et remplie par le seed ; depuis l'hôte : `DB_HOST=localhost DB_PORT=5433`) |
 | `npm run test:cov`     | Couverture de tests                      |
 | `npm run seed`         | Remplir la base (données de dev)         |
-| `npm run auth:dev-keys` | Générer les clés de dev pour les jetons back-office |
-| `npm run auth:dev-token -- <options>` | Générer un jeton de dev (`--restaurant <slug>`, `--role admin`) |
+| `npm run auth:dev-token -- <options>` | Générer un jeton de dev au format de l'Auth (`--restaurant <slug>`, `--role admin`) |
 | `npm run migration:generate -- <chemin>` | Générer une migration  |
 | `npm run migration:run`    | Appliquer les migrations             |
 | `npm run migration:revert` | Annuler la dernière migration        |

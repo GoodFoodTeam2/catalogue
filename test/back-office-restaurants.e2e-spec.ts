@@ -1,5 +1,4 @@
 import { INestApplication } from '@nestjs/common';
-import { generateKeyPairSync } from 'node:crypto';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
 import { UserRole } from '../src/auth/user-role.enum';
@@ -68,14 +67,9 @@ describe('GET /v1/back-office/restaurants (e2e)', () => {
   });
 
   it('renvoie 401 pour un jeton signé avec une autre clé', () => {
-    const otherKey = generateKeyPairSync('rsa', {
-      modulusLength: 2048,
-      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-      publicKeyEncoding: { type: 'spki', format: 'pem' },
-    }).privateKey;
     const token = signTestToken(
       { sub: ADMIN_ID, role: UserRole.ADMIN },
-      otherKey,
+      'une-autre-cle-de-signature-de-32-caracteres',
     );
 
     return getManaged(bearer(token)).expect(401);
