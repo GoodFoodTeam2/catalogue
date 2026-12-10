@@ -23,5 +23,7 @@ export function buildDataSourceOptions(
     migrationsRun: env.DB_RUN_MIGRATIONS === 'true',
     // Le schéma évolue uniquement par migrations
     synchronize: false,
+    // Base injoignable : échec en 5 s, avant le délai de Kong (10 s, SCRUM-126)
+    connectTimeoutMS: 5000,
   };
 }

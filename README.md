@@ -96,6 +96,7 @@ l'identifiant (UUID) ou le slug du restaurant, par exemple `smash-capitole`.
 
 | Route | Rôle |
 | ----- | ---- |
+| `GET /v1/health` | Santé, sans authentification : `200` `{"status":"up","database":"up"}`, `503` si PostgreSQL ne répond pas en 2 s |
 | `GET /v1/restaurants/:idOrSlug` | Fiche du restaurant : adresse, fuseau horaire, conditions de livraison, types de cuisine, horaires |
 | `GET /v1/restaurants/:idOrSlug/products` | Produits du restaurant, non triés, chacun avec sa catégorie et ses allergènes |
 | `GET /v1/restaurants/:idOrSlug/products/:productId` | Fiche détaillée d'un produit, avec ses options et leurs choix |
@@ -283,6 +284,14 @@ méthode, chemin sans chaîne de requête, statut, durée et identifiant `X-Kong
 par Kong (`-` hors de Kong). La Livraison transmet le même en-tête quand elle lit un
 restaurant : une requête se suit de Kong au Catalogue. Aucun en-tête (jeton, cookie) n'est
 journalisé.
+
+### Résilience (SCRUM-126)
+
+- Kong interroge `GET /v1/health` toutes les 5 s : après 3 échecs, il répond `503` à la place
+  du Catalogue jusqu'à 2 succès. La route doit rester rapide et ne vérifier que la base.
+- Connexion à PostgreSQL abandonnée après 5 s (`connectTimeoutMS`), avant le délai de Kong (10 s).
+- Arrêt propre sur `SIGTERM` (`enableShutdownHooks`) : connexions fermées avant de quitter.
+- Aucun état en mémoire entre deux requêtes : plusieurs instances peuvent tourner derrière Kong.
 
 ## Base de données
 
