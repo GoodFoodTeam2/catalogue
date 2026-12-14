@@ -10,7 +10,6 @@ export interface SeedSupplier {
   email?: string;
   phone?: string;
   notes?: string;
-  categories: string[];
   ingredients?: SeedIngredient[];
 }
 
@@ -22,7 +21,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       email: 'commandes@rungis-fraicheur.example',
       phone: '+33199001301',
       notes: 'Livraison du mardi au samedi avant 8 h',
-      categories: ['Entrées', 'Plats'],
       ingredients: [
         {
           name: 'Œufs fermiers',
@@ -50,7 +48,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
     {
       name: 'Pâtisserie Oberkampf',
       email: 'pro@patisserie-oberkampf.example',
-      categories: ['Desserts'],
       ingredients: [
         {
           name: 'Chocolat noir',
@@ -63,7 +60,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
     {
       name: 'Cave & Boissons Paris 11',
       phone: '+33199001302',
-      categories: ['Boissons'],
     },
   ],
   'les-gones-gourmands': [
@@ -72,17 +68,14 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       contactName: 'Hélène Girard',
       email: 'contact@charcuterie-lyonnais.example',
       phone: '+33199001303',
-      categories: ['Entrées', 'Plats'],
     },
     {
       name: 'Fromagerie de la Croix-Rousse',
       email: 'commandes@fromagerie-croix-rousse.example',
-      categories: ['Desserts'],
     },
     {
       name: 'Boissons du Rhône',
       phone: '+33199001304',
-      categories: ['Boissons'],
     },
   ],
   'l-estaminet-du-vieux-lille': [
@@ -92,17 +85,14 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       email: 'commandes@ferme-flandres.example',
       phone: '+33199001305',
       notes: 'Viande et pommes de terre, commande la veille avant 15 h',
-      categories: ['Plats du Nord'],
     },
     {
       name: 'Biscuiterie Lilloise',
       email: 'pro@biscuiterie-lilloise.example',
-      categories: ['Desserts'],
     },
     {
       name: 'Brasserie du Nord Distribution',
       phone: '+33199001306',
-      categories: ['Boissons'],
     },
   ],
   'aloha-chartrons': [
@@ -112,17 +102,14 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       email: 'commandes@maree-atlantique.example',
       phone: '+33199001307',
       notes: 'Poisson cru : livraison quotidienne sous froid',
-      categories: ['Poké bowls'],
     },
     {
       name: 'Primeur des Chartrons',
       email: 'contact@primeur-chartrons.example',
-      categories: ['Poké bowls', 'Desserts'],
     },
     {
       name: 'Boissons Bordelaises',
       phone: '+33199001308',
-      categories: ['Boissons'],
     },
   ],
   'trattoria-graslin': [
@@ -132,7 +119,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       email: 'ordini@epicerie-italienne.example',
       phone: '+33199001309',
       notes: 'Farine, tomates San Marzano, mozzarella',
-      categories: ['Antipasti', 'Pizzas', 'Pâtes fraîches'],
       ingredients: [
         {
           name: 'Mozzarella',
@@ -165,7 +151,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
     {
       name: 'Pasticceria Nantaise',
       email: 'pro@pasticceria-nantaise.example',
-      categories: ['Dolci'],
       ingredients: [
         { name: 'Mascarpone', stockQuantity: 10, products: ['Tiramisu'] },
       ],
@@ -173,7 +158,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
     {
       name: 'Boissons de Loire',
       phone: '+33199001310',
-      categories: ['Boissons'],
     },
   ],
   'sous-le-soleil-du-panier': [
@@ -182,17 +166,14 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       contactName: 'Karim Benali',
       email: 'commandes@marche-vieux-port.example',
       phone: '+33199001311',
-      categories: ['Mezze', 'Plats'],
     },
     {
       name: 'Douceurs d’Orient Marseille',
       email: 'contact@douceurs-orient.example',
-      categories: ['Desserts'],
     },
     {
       name: 'Boissons Méditerranée',
       phone: '+33199001312',
-      categories: ['Boissons'],
     },
   ],
   'smash-capitole': [
@@ -202,7 +183,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       email: 'commandes@boucherie-saint-cyprien.example',
       phone: '+33199001313',
       notes: 'Bœuf haché frais livré chaque matin',
-      categories: ['Smash burgers'],
       ingredients: [
         {
           name: 'Steak haché',
@@ -224,7 +204,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
     {
       name: 'Primeur Victor-Hugo',
       email: 'contact@primeur-victor-hugo.example',
-      categories: ['À côté', 'Desserts'],
       ingredients: [
         {
           name: 'Pommes de terre',
@@ -242,7 +221,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
     {
       name: 'Boissons Occitanie',
       phone: '+33199001314',
-      categories: ['Boissons'],
     },
   ],
   'brasserie-flagey': [
@@ -250,7 +228,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       name: 'Boucherie Ixelloise',
       contactName: 'Thomas Peeters',
       email: 'bestellingen@boucherie-ixelloise.example',
-      categories: ['Plats de brasserie'],
       ingredients: [
         {
           name: 'Bœuf à carbonnade',
@@ -269,7 +246,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       name: 'Pommes de terre de Hesbaye',
       email: 'contact@pdt-hesbaye.example',
       notes: 'Bintje pour les frites',
-      categories: ['Frites'],
       ingredients: [
         {
           name: 'Bintje',
@@ -285,7 +261,6 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
     {
       name: 'Brasseries Bruxelloises',
       email: 'commandes@brasseries-bxl.example',
-      categories: ['Desserts', 'Boissons'],
       ingredients: [
         {
           name: 'Pâte à gaufre',
@@ -301,17 +276,14 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       contactName: 'Yuki Tanaka',
       email: 'commandes@poissonnerie-meuse.example',
       notes: 'Qualité sashimi, livraison avant 10 h',
-      categories: ['Sushis & makis'],
     },
     {
       name: 'Épicerie Asiatique Liège',
       email: 'pro@epicerie-asiatique.example',
-      categories: ['Plats chauds', 'Desserts'],
     },
     {
       name: 'Boissons de Wallonie',
       email: 'contact@boissons-wallonie.example',
-      categories: ['Boissons'],
     },
   ],
   'green-kitchen-kirchberg': [
@@ -320,17 +292,14 @@ export const SEED_SUPPLIERS: Record<string, SeedSupplier[]> = {
       contactName: 'Anne Schmit',
       email: 'commandes@bio-maraichers.example',
       notes: 'Légumes bio de saison, panier fixe le lundi',
-      categories: ['Bowls', 'Soupes & salades'],
     },
     {
       name: 'Boulangerie Kirchberg',
       email: 'pro@boulangerie-kirchberg.example',
-      categories: ['Douceurs'],
     },
     {
       name: 'Jus & Boissons Lux',
       email: 'contact@jus-lux.example',
-      categories: ['Boissons'],
     },
   ],
 };

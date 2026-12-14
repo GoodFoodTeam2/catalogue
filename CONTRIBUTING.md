@@ -4,13 +4,13 @@
 
 Le dépôt suit le modèle **Gitflow**.
 
-| Branche       | Créée depuis | Fusionnée dans      | Rôle                                         |
-| ------------- | ------------ | ------------------- | -------------------------------------------- |
-| `main`        | —            | —                   | Code en production. Chaque merge = une version taguée |
-| `develop`     | `main`       | —                   | Intégration continue du développement        |
-| `feature/*`   | `develop`    | `develop`           | Nouvelle fonctionnalité ou chantier technique |
-| `release/*`   | `develop`    | `main` et `develop` | Préparation d'une version (stabilisation)    |
-| `hotfix/*`    | `main`       | `main` et `develop` | Correctif urgent en production               |
+| Branche     | Créée depuis | Fusionnée dans      | Rôle                                                  |
+| ----------- | ------------ | ------------------- | ----------------------------------------------------- |
+| `main`      | —            | —                   | Code en production. Chaque merge = une version taguée |
+| `develop`   | `main`       | —                   | Intégration continue du développement                 |
+| `feature/*` | `develop`    | `develop`           | Nouvelle fonctionnalité ou chantier technique         |
+| `release/*` | `develop`    | `main` et `develop` | Préparation d'une version (stabilisation)             |
+| `hotfix/*`  | `main`       | `main` et `develop` | Correctif urgent en production                        |
 
 Règles :
 

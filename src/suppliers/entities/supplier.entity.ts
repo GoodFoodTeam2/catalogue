@@ -2,14 +2,12 @@ import {
   Column,
   Entity,
   JoinColumn,
-  ManyToMany,
   ManyToOne,
   OneToMany,
   Unique,
 } from 'typeorm';
 import { BaseEntity } from '../../common/entities/base.entity';
 import { Ingredient } from '../../ingredients/entities/ingredient.entity';
-import { Product } from '../../products/entities/product.entity';
 import { Restaurant } from '../../restaurants/entities/restaurant.entity';
 
 /**
@@ -49,12 +47,6 @@ export class Supplier extends BaseEntity {
 
   @Column({ type: 'text', nullable: true })
   notes: string | null;
-
-  /** `RESTRICT` : un fournisseur associé à des plats ne peut pas être supprimé. */
-  @ManyToMany(() => Product, (product) => product.suppliers, {
-    onDelete: 'RESTRICT',
-  })
-  products: Product[];
 
   @OneToMany(() => Ingredient, (ingredient) => ingredient.supplier)
   ingredients: Ingredient[];

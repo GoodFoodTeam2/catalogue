@@ -4,6 +4,7 @@ import { App } from 'supertest/types';
 import { DataSource, Like } from 'typeorm';
 import { UserRole } from '../src/auth/user-role.enum';
 import { SEED_RESTAURANTS } from '../src/database/seeds/data/restaurants';
+import { IngredientResponseDto } from '../src/ingredients/dto/ingredient-response.dto';
 import { Product } from '../src/products/entities/product.entity';
 import { SupplierProductResponseDto } from '../src/suppliers/dto/supplier-product-response.dto';
 import { SupplierResponseDto } from '../src/suppliers/dto/supplier-response.dto';
@@ -24,40 +25,19 @@ const otherOwnerToken = bearer(
   signTestToken({ sub: sakura.ownerUserId, role: UserRole.FRANCHISEE }),
 );
 
-describe('Fournisseurs des plats (e2e)', () => {
+describe('Fournisseurs des plats, déduits des ingrédients (e2e)', () => {
   let app: INestApplication<App>;
-  let smashProducts: Product[];
+  let product: Product;
+  let otherProduct: Product;
   let sakuraProduct: Product;
+  let bakery: SupplierResponseDto;
+  let butcher: SupplierResponseDto;
+  let idle: SupplierResponseDto;
+  let bread: IngredientResponseDto;
+  let bun: IngredientResponseDto;
+  let beef: IngredientResponseDto;
   const backOffice = `/v1/back-office/restaurants/${smash.id}`;
   const sakuraBackOffice = `/v1/back-office/restaurants/${sakura.id}`;
-
-  beforeAll(async () => {
-    useTestAuthKeys();
-    app = await createTestApp();
-
-    const products = app.get(DataSource).getRepository(Product);
-    smashProducts = await products.find({
-      where: { category: { restaurantId: smash.id } },
-      order: { name: 'ASC' },
-      take: 2,
-    });
-    sakuraProduct = await products.findOneOrFail({
-      where: { category: { restaurantId: sakura.id } },
-    });
-  });
-
-  afterAll(async () => {
-    const dataSource = app.get(DataSource);
-    await dataSource.query(
-      `DELETE FROM product_suppliers WHERE supplier_id IN
-        (SELECT id FROM suppliers WHERE name LIKE $1)`,
-      [`${TEST_PREFIX}%`],
-    );
-    await dataSource
-      .getRepository(Supplier)
-      .delete({ name: Like(`${TEST_PREFIX}%`) });
-    await app.close();
-  });
 
   const server = () => app.getHttpServer();
   const productSuppliersUrl = (productId: string) =>
@@ -71,104 +51,142 @@ describe('Fournisseurs des plats (e2e)', () => {
     const response = await request(server())
       .post(`${restaurantBackOffice}/suppliers`)
       .set('Authorization', token)
-      .send({ name })
+      .send({ name: `${TEST_PREFIX} ${name}` })
       .expect(201);
     return response.body as SupplierResponseDto;
   }
 
-  function setSuppliers(productId: string, supplierIds: string[]) {
-    return request(server())
-      .put(productSuppliersUrl(productId))
+  async function createIngredient(
+    supplierId: string,
+    name: string,
+  ): Promise<IngredientResponseDto> {
+    const response = await request(server())
+      .post(`${backOffice}/suppliers/${supplierId}/ingredients`)
       .set('Authorization', ownerToken)
-      .send({ supplierIds });
+      .send({ name: `${TEST_PREFIX} ${name}`, stockQuantity: 10 })
+      .expect(201);
+    return response.body as IngredientResponseDto;
   }
 
-  it('remplace les fournisseurs d’un plat et les renvoie triés', async () => {
-    const [product] = smashProducts;
-    const bakery = await createSupplier(`${TEST_PREFIX} B boulangerie`);
-    const butcher = await createSupplier(`${TEST_PREFIX} A boucherie`);
-
-    const response = await setSuppliers(product.id, [
-      bakery.id,
-      butcher.id,
-    ]).expect(200);
-    expect(
-      (response.body as SupplierResponseDto[]).map((supplier) => supplier.id),
-    ).toEqual([butcher.id, bakery.id]);
-
-    await setSuppliers(product.id, [bakery.id]).expect(200);
-    const current = await request(server())
-      .get(productSuppliersUrl(product.id))
+  function setIngredients(productId: string, ingredientIds: string[]) {
+    return request(server())
+      .put(`${backOffice}/products/${productId}/ingredients`)
       .set('Authorization', ownerToken)
+      .send({ ingredientIds })
       .expect(200);
-    expect(
-      (current.body as SupplierResponseDto[]).map((supplier) => supplier.id),
-    ).toEqual([bakery.id]);
+  }
 
-    await setSuppliers(product.id, []).expect(200);
-  });
-
-  it('liste les plats d’un fournisseur', async () => {
-    const [first, second] = smashProducts;
-    const supplier = await createSupplier(`${TEST_PREFIX} primeur`);
-    await setSuppliers(first.id, [supplier.id]).expect(200);
-    await setSuppliers(second.id, [supplier.id]).expect(200);
-
+  async function getIds(path: string): Promise<string[]> {
     const response = await request(server())
-      .get(`${backOffice}/suppliers/${supplier.id}/products`)
+      .get(path)
       .set('Authorization', ownerToken)
       .expect(200);
-    const products = response.body as SupplierProductResponseDto[];
+    return (response.body as { id: string }[]).map((item) => item.id);
+  }
 
-    expect(products.map((product) => product.id)).toEqual([
-      first.id,
-      second.id,
-    ]);
-    expect(products[0]).toEqual({
-      id: first.id,
-      name: first.name,
-      isAvailable: first.isAvailable,
-      category: {
-        id: first.categoryId,
-        name: expect.any(String) as string,
-      },
+  beforeAll(async () => {
+    useTestAuthKeys();
+    app = await createTestApp();
+
+    const products = app.get(DataSource).getRepository(Product);
+    [product, otherProduct] = await products.find({
+      where: { category: { restaurantId: smash.id } },
+      order: { name: 'DESC' },
+      take: 2,
+    });
+    sakuraProduct = await products.findOneOrFail({
+      where: { category: { restaurantId: sakura.id } },
     });
 
-    await setSuppliers(first.id, []).expect(200);
-    await setSuppliers(second.id, []).expect(200);
+    bakery = await createSupplier('B boulangerie');
+    butcher = await createSupplier('A boucherie');
+    idle = await createSupplier('sans ingrédient');
+    bread = await createIngredient(bakery.id, 'Pain');
+    bun = await createIngredient(bakery.id, 'Brioche');
+    beef = await createIngredient(butcher.id, 'Bœuf');
   });
 
-  it('renvoie une liste vide pour un fournisseur sans plat', async () => {
-    const supplier = await createSupplier(`${TEST_PREFIX} sans plat`);
+  afterAll(async () => {
+    const dataSource = app.get(DataSource);
+    await dataSource.query(
+      `DELETE FROM product_ingredients WHERE ingredient_id IN
+        (SELECT id FROM ingredients WHERE name LIKE $1)`,
+      [`${TEST_PREFIX}%`],
+    );
+    await dataSource
+      .getRepository(Supplier)
+      .delete({ name: Like(`${TEST_PREFIX}%`) });
+    await app.close();
+  });
 
-    const response = await request(server())
-      .get(`${backOffice}/suppliers/${supplier.id}/products`)
+  it('déduit les fournisseurs d’un plat de ses ingrédients, sans doublon, triés par nom', async () => {
+    const before = await getIds(productSuppliersUrl(product.id));
+    await setIngredients(product.id, [
+      ...(await currentIngredientIds(product.id)),
+      bread.id,
+      bun.id,
+      beef.id,
+    ]);
+    try {
+      const after = await getIds(productSuppliersUrl(product.id));
+      expect(after.filter((id) => !before.includes(id))).toEqual([
+        butcher.id,
+        bakery.id,
+      ]);
+    } finally {
+      await removeTestIngredients(product.id);
+    }
+  });
+
+  it('liste les plats d’un fournisseur à partir des ingrédients', async () => {
+    await setIngredients(product.id, [
+      ...(await currentIngredientIds(product.id)),
+      bread.id,
+    ]);
+    await setIngredients(otherProduct.id, [
+      ...(await currentIngredientIds(otherProduct.id)),
+      bun.id,
+    ]);
+    try {
+      const response = await request(server())
+        .get(`${backOffice}/suppliers/${bakery.id}/products`)
+        .set('Authorization', ownerToken)
+        .expect(200);
+      const products = response.body as SupplierProductResponseDto[];
+
+      expect(products.map((item) => item.id).sort()).toEqual(
+        [product.id, otherProduct.id].sort(),
+      );
+      expect(products.find((item) => item.id === product.id)).toEqual({
+        id: product.id,
+        name: product.name,
+        isAvailable: product.isAvailable,
+        category: {
+          id: product.categoryId,
+          name: expect.any(String) as string,
+        },
+      });
+    } finally {
+      await removeTestIngredients(product.id);
+      await removeTestIngredients(otherProduct.id);
+    }
+  });
+
+  it('renvoie une liste vide pour un fournisseur sans ingrédient', async () => {
+    expect(await getIds(`${backOffice}/suppliers/${idle.id}/products`)).toEqual(
+      [],
+    );
+  });
+
+  it('n’expose plus de route pour modifier les fournisseurs d’un plat', async () => {
+    await request(server())
+      .put(productSuppliersUrl(product.id))
       .set('Authorization', ownerToken)
-      .expect(200);
-    expect(response.body).toEqual([]);
-  });
-
-  it('refuse le fournisseur d’un autre restaurant (400)', async () => {
-    const sakuraSupplier = await createSupplier(
-      `${TEST_PREFIX} sakura`,
-      sakuraBackOffice,
-      otherOwnerToken,
-    );
-
-    const response = await setSuppliers(smashProducts[0].id, [
-      sakuraSupplier.id,
-    ]).expect(400);
-    expect((response.body as { message: string }).message).toContain(
-      sakuraSupplier.id,
-    );
-  });
-
-  it('refuse un corps invalide (400)', async () => {
-    await setSuppliers(smashProducts[0].id, ['pas-un-uuid']).expect(400);
+      .send({ supplierIds: [bakery.id] })
+      .expect(404);
   });
 
   it('renvoie 404 pour un plat d’un autre restaurant', async () => {
-    await setSuppliers(sakuraProduct.id, []).expect(404);
     await request(server())
       .get(productSuppliersUrl(sakuraProduct.id))
       .set('Authorization', ownerToken)
@@ -177,7 +195,7 @@ describe('Fournisseurs des plats (e2e)', () => {
 
   it('renvoie 404 pour les plats d’un fournisseur d’un autre restaurant', async () => {
     const sakuraSupplier = await createSupplier(
-      `${TEST_PREFIX} sakura plats`,
+      'sakura',
       sakuraBackOffice,
       otherOwnerToken,
     );
@@ -190,8 +208,20 @@ describe('Fournisseurs des plats (e2e)', () => {
 
   it('refuse un franchisé sur le restaurant d’un autre (403)', async () => {
     await request(server())
-      .get(productSuppliersUrl(smashProducts[0].id))
+      .get(productSuppliersUrl(product.id))
       .set('Authorization', otherOwnerToken)
       .expect(403);
   });
+
+  async function currentIngredientIds(productId: string): Promise<string[]> {
+    return getIds(`${backOffice}/products/${productId}/ingredients`);
+  }
+
+  async function removeTestIngredients(productId: string): Promise<void> {
+    const testIds = new Set([bread.id, bun.id, beef.id]);
+    const remaining = (await currentIngredientIds(productId)).filter(
+      (id) => !testIds.has(id),
+    );
+    await setIngredients(productId, remaining);
+  }
 });

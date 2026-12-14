@@ -1,7 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CreateSupplierDto } from './create-supplier.dto';
-import { SetProductSuppliersDto } from './set-product-suppliers.dto';
 import { UpdateSupplierDto } from './update-supplier.dto';
 
 async function invalidProperties<T extends object>(
@@ -73,27 +72,6 @@ describe('UpdateSupplierDto', () => {
   ])('refuse %j', async (body, property) => {
     expect(await invalidProperties(UpdateSupplierDto, body)).toEqual([
       property,
-    ]);
-  });
-});
-
-describe('SetProductSuppliersDto', () => {
-  const supplierId = '019a0000-0000-7000-8000-000000000001';
-
-  it.each([[[]], [[supplierId]]])('accepte %j', async (supplierIds) => {
-    expect(
-      await invalidProperties(SetProductSuppliersDto, { supplierIds }),
-    ).toEqual([]);
-  });
-
-  it.each([
-    [{}],
-    [{ supplierIds: supplierId }],
-    [{ supplierIds: ['pas-un-uuid'] }],
-    [{ supplierIds: [supplierId, supplierId] }],
-  ])('refuse %j', async (body) => {
-    expect(await invalidProperties(SetProductSuppliersDto, body)).toEqual([
-      'supplierIds',
     ]);
   });
 });

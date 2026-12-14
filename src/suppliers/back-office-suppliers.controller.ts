@@ -125,6 +125,8 @@ export class BackOfficeSuppliersController {
   @Get(':supplierId/products')
   @ApiOperation({
     summary: 'Plats approvisionnés par un fournisseur, triés par nom',
+    description:
+      'Plats qui utilisent au moins un ingrédient de ce fournisseur.',
   })
   @ApiNotFoundResponse({ description: 'Fournisseur absent de ce restaurant' })
   findProducts(
@@ -149,12 +151,11 @@ export class BackOfficeSuppliersController {
   @Delete(':supplierId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Supprimer un fournisseur associé à aucun plat et sans ingrédient',
+    summary: 'Supprimer un fournisseur sans ingrédient',
   })
   @ApiNotFoundResponse({ description: 'Fournisseur absent de ce restaurant' })
   @ApiConflictResponse({
-    description:
-      'Le fournisseur est encore associé à des plats ou a encore des ingrédients',
+    description: 'Le fournisseur a encore des ingrédients',
   })
   remove(
     @Param('restaurantId', ParseUUIDPipe) restaurantId: string,

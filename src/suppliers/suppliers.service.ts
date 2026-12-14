@@ -69,7 +69,7 @@ export class SuppliersService {
     await this.findOneOrFail(restaurantId, supplierId);
 
     const products = await this.products.find({
-      where: { suppliers: { id: supplierId } },
+      where: { ingredients: { supplierId } },
       relations: { category: true },
       order: { name: 'ASC' },
     });
@@ -80,15 +80,6 @@ export class SuppliersService {
 
   async remove(restaurantId: string, supplierId: string): Promise<void> {
     const supplier = await this.findOneOrFail(restaurantId, supplierId);
-
-    const productCount = await this.products.count({
-      where: { suppliers: { id: supplierId } },
-    });
-    if (productCount > 0) {
-      throw new ConflictException(
-        `Le fournisseur est encore associé à ${productCount} plat(s)`,
-      );
-    }
 
     const ingredientCount = await this.ingredients.count({
       where: { supplierId },

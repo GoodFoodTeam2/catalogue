@@ -23,7 +23,6 @@ import { SEED_SUPPLIERS, SeedSupplier } from './data/suppliers';
 const SEEDED_TABLES = [
   'product_ingredients',
   'ingredients',
-  'product_suppliers',
   'suppliers',
   'option_choices',
   'product_options',
@@ -55,7 +54,6 @@ async function seedMenu(
   restaurant: Restaurant,
   menu: SeedMenuCategory[],
   allergensByCode: Map<string, Allergen>,
-  suppliersByCategory: Map<string, Supplier[]>,
   ingredientsByProduct: Map<string, Ingredient[]>,
 ): Promise<number> {
   let productCount = 0;
@@ -80,7 +78,6 @@ async function seedMenu(
         allergens: seedProduct.allergens.map((code) =>
           getOrFail(allergensByCode, code, 'Allergène'),
         ),
-        suppliers: suppliersByCategory.get(seedCategory.name) ?? [],
         ingredients: ingredientsByProduct.get(seedProduct.name) ?? [],
         options: (seedProduct.options ?? []).map((option) => ({
           label: option.label,
@@ -103,7 +100,6 @@ async function seedMenu(
 }
 
 interface SeededSuppliers {
-  suppliersByCategory: Map<string, Supplier[]>;
   ingredientsByProduct: Map<string, Ingredient[]>;
   ingredientCount: number;
 }
@@ -114,13 +110,11 @@ async function seedSuppliers(
   seedSuppliers: SeedSupplier[],
   menu: SeedMenuCategory[],
 ): Promise<SeededSuppliers> {
-  const categoryNames = new Set(menu.map((category) => category.name));
   const productNames = new Set(
     menu.flatMap((category) =>
       category.products.map((product) => product.name),
     ),
   );
-  const suppliersByCategory = new Map<string, Supplier[]>();
   const ingredientsByProduct = new Map<string, Ingredient[]>();
   let ingredientCount = 0;
 
@@ -135,18 +129,6 @@ async function seedSuppliers(
         notes: seedSupplier.notes ?? null,
       }),
     );
-    for (const categoryName of seedSupplier.categories) {
-      if (!categoryNames.has(categoryName)) {
-        throw new Error(
-          `Catégorie introuvable pour ${supplier.name} : ${categoryName}`,
-        );
-      }
-      suppliersByCategory.set(categoryName, [
-        ...(suppliersByCategory.get(categoryName) ?? []),
-        supplier,
-      ]);
-    }
-
     for (const seedIngredient of seedSupplier.ingredients ?? []) {
       const ingredient = await manager.save(
         manager.create(Ingredient, {
@@ -170,7 +152,7 @@ async function seedSuppliers(
     }
   }
 
-  return { suppliersByCategory, ingredientsByProduct, ingredientCount };
+  return { ingredientsByProduct, ingredientCount };
 }
 
 function toOpeningHours(seed: SeedRestaurant): Partial<OpeningHour>[] {
@@ -262,14 +244,17 @@ async function seed(): Promise<void> {
         throw new Error(`Carte introuvable : ${seedRestaurant.slug}`);
       }
       const seedRestaurantSuppliers = SEED_SUPPLIERS[seedRestaurant.slug] ?? [];
-      const { suppliersByCategory, ingredientsByProduct, ingredientCount } =
-        await seedSuppliers(manager, restaurant, seedRestaurantSuppliers, menu);
+      const { ingredientsByProduct, ingredientCount } = await seedSuppliers(
+        manager,
+        restaurant,
+        seedRestaurantSuppliers,
+        menu,
+      );
       const productCount = await seedMenu(
         manager,
         restaurant,
         menu,
         allergensByCode,
-        suppliersByCategory,
         ingredientsByProduct,
       );
 
