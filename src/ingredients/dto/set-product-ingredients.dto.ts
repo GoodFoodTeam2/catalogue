@@ -1,8 +1,8 @@
 import { ArrayUnique, IsArray, IsUUID } from 'class-validator';
 
-export class SetProductSuppliersDto {
+export class SetProductIngredientsDto {
   @IsArray()
   @ArrayUnique()
   @IsUUID('all', { each: true })
-  supplierIds: string[];
+  ingredientIds: string[];
 }

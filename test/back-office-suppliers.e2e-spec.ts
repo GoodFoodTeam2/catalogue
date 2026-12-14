@@ -4,7 +4,6 @@ import { App } from 'supertest/types';
 import { DataSource, Like } from 'typeorm';
 import { UserRole } from '../src/auth/user-role.enum';
 import { SEED_RESTAURANTS } from '../src/database/seeds/data/restaurants';
-import { Product } from '../src/products/entities/product.entity';
 import { SupplierResponseDto } from '../src/suppliers/dto/supplier-response.dto';
 import { Supplier } from '../src/suppliers/entities/supplier.entity';
 import { bearer, signTestToken, useTestAuthKeys } from './utils/auth-tokens';
@@ -159,7 +158,7 @@ describe('Back-office des fournisseurs (e2e)', () => {
       .expect(409);
   });
 
-  it('supprime un fournisseur associé à aucun plat', async () => {
+  it('supprime un fournisseur sans ingrédient', async () => {
     const supplier = await createSupplier(`${TEST_PREFIX} à supprimer`);
 
     await request(server())
@@ -171,29 +170,6 @@ describe('Back-office des fournisseurs (e2e)', () => {
       .set('Authorization', ownerToken)
       .send({ notes: 'Supprimé' })
       .expect(404);
-  });
-
-  it('refuse de supprimer un fournisseur associé à un plat (409)', async () => {
-    const supplier = await createSupplier(`${TEST_PREFIX} associé`);
-    const dataSource = app.get(DataSource);
-    const product = await dataSource.getRepository(Product).findOneOrFail({
-      where: { category: { restaurantId: smash.id } },
-    });
-    const productSuppliers = () =>
-      dataSource
-        .createQueryBuilder()
-        .relation(Product, 'suppliers')
-        .of(product.id);
-
-    await productSuppliers().add(supplier.id);
-    try {
-      await request(server())
-        .delete(`${url}/${supplier.id}`)
-        .set('Authorization', ownerToken)
-        .expect(409);
-    } finally {
-      await productSuppliers().remove(supplier.id);
-    }
   });
 
   it('renvoie 404 pour un fournisseur d’un autre restaurant', async () => {

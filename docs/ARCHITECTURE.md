@@ -53,7 +53,9 @@ Responsabilités du Catalogue :
   types de cuisine, conditions de livraison (frais, minimum de commande, temps de préparation).
 - Carte de chaque restaurant : catégories, produits, prix, allergènes, disponibilité,
   options personnalisables (cuisson, suppléments, sauces...).
-- Fournisseurs de chaque restaurant et plats qu'ils approvisionnent (« Service pour les franchisés »).
+- Fournisseurs de chaque restaurant (« Service pour les franchisés »).
+- Ingrédients achetés auprès de ces fournisseurs, leur stock et les ingrédients de chaque plat,
+  avec une alerte quand le stock est bas.
 - Consultation par les clients (lecture publique, sollicitée lors des pics de commande).
 - Administration de la carte par chaque franchisé (back-office) et par les administrateurs.
 
@@ -70,9 +72,15 @@ Décisions prises :
 - **Pays et villes appartiennent au Catalogue**, qui porte les restaurants. Les autres services
   les obtiennent par l'API ou les événements.
 - **Les fournisseurs appartiennent à un restaurant** : il n'y a pas de référentiel commun au
-  réseau. Chaque franchisé saisit ou importe (CSV) ses propres fournisseurs et les associe à
-  ses plats, sans descendre au niveau des ingrédients.
-- **Hors périmètre** : utilisateurs, avis et notes, stocks, commandes,
+  réseau. Chaque franchisé saisit ou importe (CSV) ses propres fournisseurs. Un fournisseur
+  n'est pas relié directement aux plats : les fournisseurs d'un plat se déduisent de ses
+  ingrédients, ce qui évite deux listes à tenir à jour qui pourraient se contredire.
+- **Un ingrédient appartient à un fournisseur** : le franchisé le crée depuis la fiche du
+  fournisseur, avec son stock. Un plat référence des ingrédients de son restaurant, sans
+  pouvoir les modifier. Le stock se compte **en pièces**, une pièce permettant de faire un
+  plat ; il est saisi à la main et n'est pas décrémenté par les commandes. En dessous de
+  **5**, le stock est **bas** ; à 0, l'ingrédient est **en rupture**.
+- **Hors périmètre** : utilisateurs, avis et notes, décompte automatique des stocks, commandes,
   fermetures exceptionnelles (pourront venir plus tard).
 
 Point encore à arbitrer : promotions (« Service pour les franchisés ») dans le Catalogue
@@ -92,7 +100,8 @@ erDiagram
   products ||--o{ product_options : personnalise
   product_options ||--o{ option_choices : propose
   restaurants ||--o{ suppliers : référence
-  products }o--o{ suppliers : "product_suppliers"
+  suppliers ||--o{ ingredients : fournit
+  products }o--o{ ingredients : "product_ingredients"
 ```
 
 | Table                      | Rôle                                                       | Points clés |
@@ -107,7 +116,8 @@ erDiagram
 | `allergens`                | 14 allergènes réglementaires                               | rempli par migration ; liés aux produits par `product_allergens` |
 | `product_options`          | Option d'un produit (« Cuisson », « Suppléments »)         | `label`, `description`, `min_selections` ≤ `max_selections`, au moins un choix |
 | `option_choices`           | Choix d'une option (« À point », « Bacon »)                | `label`, `price_delta_cents` ≥ 0, `is_available` |
-| `suppliers`                | Fournisseur d'un restaurant                                | unique (`restaurant_id`, `name`), `contact_name`, `email`, téléphone E.164, `notes` ; liés aux produits par `product_suppliers` |
+| `suppliers`                | Fournisseur d'un restaurant                                | unique (`restaurant_id`, `name`), `contact_name`, `email`, téléphone E.164, `notes` |
+| `ingredients`              | Ingrédient acheté à un fournisseur, avec son stock         | unique (`supplier_id`, `name`), `stock_quantity` ≥ 0 en pièces (une pièce = un plat) ; liés aux produits par `product_ingredients` |
 
 Conventions :
 
@@ -117,9 +127,9 @@ Conventions :
 - Colonnes `created_at` / `updated_at` (`timestamptz`) sur toutes les tables d'entités.
 - Prix et montants **en centimes** (entier) pour éviter les erreurs d'arrondi.
 - Le restaurant d'un produit se déduit de sa catégorie (pas de `restaurant_id` en double).
-- Suppressions : les données propres à un restaurant (horaires, carte, options, fournisseurs)
-  sont supprimées en cascade ; une ville, un pays, une catégorie ou un fournisseur encore
-  utilisés ne peuvent pas être supprimés.
+- Suppressions : les données propres à un restaurant (horaires, carte, options, fournisseurs,
+  ingrédients) sont supprimées en cascade ; une ville, un pays, une catégorie, un fournisseur
+  ou un ingrédient encore utilisés ne peuvent pas être supprimés.
 
 ## Exigences non fonctionnelles qui concernent le Catalogue
 
@@ -181,13 +191,20 @@ Décision encore ouverte : format des événements RabbitMQ.
   identifiants des choix conservés ne changent pas, ce qui protège les paniers du
   microservice Commande. Une option a toujours au moins un choix. L'ordre des choix n'est
   pas garanti (pas de position stockée).
-- **Fournisseurs** : création, modification, suppression (nom en doublon : 409 ; fournisseur
-  associé à des plats : 409). Un plat se voit associer **un ou plusieurs fournisseurs de son
-  restaurant** (liste remplacée en bloc) ; on peut consulter les plats d'un fournisseur.
+- **Fournisseurs** : création, modification, suppression (nom en doublon : 409). Les
+  fournisseurs d'un plat et les plats d'un fournisseur sont en lecture seule, déduits des
+  ingrédients.
 - **Import CSV des fournisseurs** : **création uniquement**, jamais de mise à jour ni de
   suppression. Chaque ligne est validée comme une création ; un nom déjà existant ou en
   doublon dans le fichier est une erreur. L'import est **tout ou rien** (une transaction) :
   à la moindre erreur, rien n'est créé et la réponse liste les erreurs par numéro de ligne.
+- **Ingrédients et stocks** : création, modification (dont le stock) et suppression depuis
+  un fournisseur (nom en doublon chez ce fournisseur : 409 ; ingrédient utilisé par des
+  plats : 409 ; fournisseur qui a encore des ingrédients : 409). La liste des ingrédients du
+  restaurant indique l'état du stock (`ok`, `low`, `out_of_stock`) et peut être filtrée sur
+  les stocks bas pour les alertes du front. Un plat se voit associer des ingrédients de son
+  restaurant (liste remplacée en bloc) ; depuis le plat, on lit leur stock sans pouvoir les
+  modifier.
 
 Évolutions identifiées :
 

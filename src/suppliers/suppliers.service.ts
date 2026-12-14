@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { isUniqueViolation } from '../common/sql/postgres-errors';
+import { Ingredient } from '../ingredients/entities/ingredient.entity';
 import { Product } from '../products/entities/product.entity';
 import { CreateSupplierDto } from './dto/create-supplier.dto';
 import { SupplierProductResponseDto } from './dto/supplier-product-response.dto';
@@ -20,6 +21,8 @@ export class SuppliersService {
     private readonly suppliers: Repository<Supplier>,
     @InjectRepository(Product)
     private readonly products: Repository<Product>,
+    @InjectRepository(Ingredient)
+    private readonly ingredients: Repository<Ingredient>,
   ) {}
 
   async findAllForRestaurant(
@@ -66,7 +69,7 @@ export class SuppliersService {
     await this.findOneOrFail(restaurantId, supplierId);
 
     const products = await this.products.find({
-      where: { suppliers: { id: supplierId } },
+      where: { ingredients: { supplierId } },
       relations: { category: true },
       order: { name: 'ASC' },
     });
@@ -78,12 +81,12 @@ export class SuppliersService {
   async remove(restaurantId: string, supplierId: string): Promise<void> {
     const supplier = await this.findOneOrFail(restaurantId, supplierId);
 
-    const productCount = await this.products.count({
-      where: { suppliers: { id: supplierId } },
+    const ingredientCount = await this.ingredients.count({
+      where: { supplierId },
     });
-    if (productCount > 0) {
+    if (ingredientCount > 0) {
       throw new ConflictException(
-        `Le fournisseur est encore associé à ${productCount} plat(s)`,
+        `Le fournisseur a encore ${ingredientCount} ingrédient(s)`,
       );
     }
 

@@ -1,6 +1,7 @@
 import { Allergen } from '../allergens/entities/allergen.entity';
 import { MenuCategory } from '../categories/entities/menu-category.entity';
 import { CuisineType } from '../cuisine-types/entities/cuisine-type.entity';
+import { Ingredient } from '../ingredients/entities/ingredient.entity';
 import { City } from '../geography/entities/city.entity';
 import { Country } from '../geography/entities/country.entity';
 import { Product } from '../products/entities/product.entity';
@@ -23,4 +24,5 @@ export const ENTITIES = [
   ProductOption,
   OptionChoice,
   Supplier,
+  Ingredient,
 ];
