@@ -186,10 +186,18 @@ Préfixe des routes ci-dessous : `/v1/back-office/restaurants/:restaurantId`.
 | `POST …/suppliers` | Créer un fournisseur (`name`, `contactName`, `email`, `phone`, `notes`) |
 | `POST …/suppliers/import` | Importer des fournisseurs depuis un fichier CSV (création uniquement, voir ci-dessous) |
 | `PATCH …/suppliers/:supplierId` | Modifier un fournisseur |
-| `DELETE …/suppliers/:supplierId` | Supprimer un fournisseur (409 s'il est encore associé à des plats) |
+| `DELETE …/suppliers/:supplierId` | Supprimer un fournisseur (409 s'il est encore associé à des plats ou s'il a des ingrédients) |
 | `GET …/suppliers/:supplierId/products` | Plats approvisionnés par le fournisseur |
 | `GET …/products/:productId/suppliers` | Fournisseurs d'un plat |
 | `PUT …/products/:productId/suppliers` | Remplacer les fournisseurs d'un plat (`supplierIds`, liste vide pour tout retirer) |
+| **Ingrédients et stocks** | |
+| `GET …/suppliers/:supplierId/ingredients` | Ingrédients d'un fournisseur avec leur stock, triés par nom |
+| `POST …/suppliers/:supplierId/ingredients` | Créer un ingrédient (`name`, `stockQuantity`) |
+| `PATCH …/suppliers/:supplierId/ingredients/:ingredientId` | Modifier un ingrédient ou son stock |
+| `DELETE …/suppliers/:supplierId/ingredients/:ingredientId` | Supprimer un ingrédient (409 s'il est encore utilisé par des plats) |
+| `GET …/ingredients` | Ingrédients du restaurant avec leur fournisseur ; `?lowStock=true` pour les alertes de stock bas |
+| `GET …/products/:productId/ingredients` | Ingrédients d'un plat avec leur stock (lecture seule) |
+| `PUT …/products/:productId/ingredients` | Remplacer les ingrédients d'un plat (`ingredientIds`, liste vide pour tout retirer) |
 
 #### Options et choix
 
@@ -218,13 +226,39 @@ Le même corps sert à la création (`POST`) et au remplacement (`PUT`) :
 
 Chaque restaurant gère ses propres fournisseurs : il n'existe pas de fournisseur commun
 au réseau, et un même nom peut exister dans deux restaurants. Un fournisseur est associé
-à des **plats** (pas à des ingrédients).
+à des **plats** et fournit des **ingrédients** (voir ci-dessous).
 
 - `name` est obligatoire et unique dans le restaurant (150 caractères maximum).
 - `phone` au format E.164 (`+33561000001`), `email` valide ; `contactName`, `email`,
   `phone` et `notes` sont facultatifs.
 - `PUT …/products/:productId/suppliers` n'accepte que des fournisseurs du même restaurant
   (400 sinon, avec la liste des identifiants refusés).
+
+#### Ingrédients et stocks
+
+Un ingrédient appartient à un fournisseur : le front back-office le crée et met à jour son
+stock depuis la fiche du fournisseur. Un plat utilise des ingrédients de son restaurant,
+mais ne peut pas les modifier : il ne fait qu'en lire le stock.
+
+- `name` est obligatoire, unique chez le fournisseur (150 caractères maximum).
+- `stockQuantity` est un entier en **pièces**, de 0 à 1 000 000 : une pièce permet de faire
+  un plat. Le stock n'est pas décompté par les commandes, le franchisé le met à jour.
+- Chaque ingrédient renvoyé indique `stockStatus` : `ok` (5 pièces ou plus), `low`
+  (moins de 5) ou `out_of_stock` (0).
+- `GET …/ingredients?lowStock=true` ne garde que les stocks bas et les ruptures, du stock
+  le plus faible au plus élevé : c'est la liste des ingrédients à recommander.
+- `PUT …/products/:productId/ingredients` n'accepte que des ingrédients des fournisseurs du
+  même restaurant (400 sinon, avec la liste des identifiants refusés).
+
+```json
+{
+  "id": "019a…",
+  "name": "Tomates San Marzano",
+  "stockQuantity": 4,
+  "stockStatus": "low",
+  "supplier": { "id": "019a…", "name": "Épicerie Italienne Graslin" }
+}
+```
 
 #### Import CSV des fournisseurs
 
@@ -270,11 +304,11 @@ npm run auth:dev-token -- --role admin                  # jeton administrateur
 
 | Code | Cas |
 | ---- | --- |
-| 400 | Paramètre invalide ou inconnu, identifiant de produit qui n'est pas un UUID ; back-office : corps invalide, fournisseur d'un autre restaurant, fichier d'import absent ou invalide |
+| 400 | Paramètre invalide ou inconnu, identifiant de produit qui n'est pas un UUID ; back-office : corps invalide, fournisseur ou ingrédient d'un autre restaurant, fichier d'import absent ou invalide |
 | 401 | Back-office : jeton absent, invalide ou expiré |
 | 403 | Back-office : rôle non autorisé ou restaurant d'un autre franchisé |
 | 404 | Restaurant inconnu ou inactif ; produit inexistant, d'un autre restaurant ou dans une catégorie désactivée |
-| 409 | Back-office : nom déjà utilisé (catégorie ou fournisseur dans le restaurant, produit dans la catégorie), catégorie qui contient encore des produits, fournisseur encore associé à des plats |
+| 409 | Back-office : nom déjà utilisé (catégorie ou fournisseur dans le restaurant, produit dans la catégorie, ingrédient chez le fournisseur), catégorie qui contient encore des produits, fournisseur encore associé à des plats ou qui a des ingrédients, ingrédient encore utilisé par des plats |
 | 413 | Back-office : fichier d'import CSV de plus de 1 Mo |
 
 ### Journaux
@@ -304,7 +338,9 @@ Schéma géré par **TypeORM** avec des migrations versionnées dans `src/databa
 chacun avec son nom, son adresse, ses horaires, ses types de cuisine et sa carte :
 environ 100 produits au total, avec allergènes, options (cuisson, suppléments, sauces,
 tailles) et quelques ruptures. Chaque restaurant a aussi 3 fournisseurs, associés aux
-plats des catégories qu'ils livrent.
+plats des catégories qu'ils livrent. Quatre restaurants (Le Comptoir d'Oberkampf,
+Trattoria Graslin, Smash Capitole, Brasserie Flagey) ont des ingrédients liés à leurs plats,
+dont certains en stock bas ou en rupture pour tester les alertes.
 
 - Les identifiants des restaurants et de leurs franchisés (`owner_user_id`) sont fixes :
   voir [src/database/seeds/data/restaurants.ts](src/database/seeds/data/restaurants.ts)
