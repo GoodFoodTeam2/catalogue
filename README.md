@@ -97,9 +97,31 @@ l'identifiant (UUID) ou le slug du restaurant, par exemple `smash-capitole`.
 | Route | Rôle |
 | ----- | ---- |
 | `GET /v1/health` | Santé, sans authentification : `200` `{"status":"up","database":"up"}`, `503` si PostgreSQL ne répond pas en 2 s |
+| `GET /v1/restaurants` | Restaurants actifs, paginés (`items`, `total`, `page`, `limit`) : adresse avec coordonnées GPS, types de cuisine, conditions de livraison. Triés par nom, ou par distance avec `?latitude=&longitude=` ; `?search=` filtre sur le nom du restaurant ou celui de ses plats |
+| `GET /v1/cities` | Villes avec leur pays et leur fuseau horaire (formulaire du back-office) |
+| `GET /v1/cuisine-types` | Types de cuisine avec leur identifiant (formulaire du back-office) |
 | `GET /v1/restaurants/:idOrSlug` | Fiche du restaurant : adresse, fuseau horaire, conditions de livraison, types de cuisine, horaires |
 | `GET /v1/restaurants/:idOrSlug/products` | Produits du restaurant, non triés, chacun avec sa catégorie et ses allergènes |
 | `GET /v1/restaurants/:idOrSlug/products/:productId` | Fiche détaillée d'un produit, avec ses options et leurs choix |
+
+### Liste et recherche de restaurants
+
+`GET /v1/restaurants?search=spaghetti&latitude=43.6045&longitude=1.4442&page=1&limit=20`
+
+Réponse : `{ "items": [...], "total": 150, "page": 1, "limit": 20 }`. `total` compte tous les
+restaurants qui correspondent, pas seulement ceux de la page.
+
+- **Pagination** : `page` (à partir de 1, défaut 1) et `limit` (1 à 100, défaut 20). Une page
+  au-delà de la dernière renvoie `items: []`.
+- **Tri** : par nom sans position. Avec `latitude` et `longitude` (à fournir ensemble, en degrés
+  décimaux), par distance croissante à vol d'oiseau (formule de haversine, calculée par
+  PostgreSQL), et chaque restaurant porte `distanceKm` (arrondi au centième ; `null` sans
+  position). Le tri précède la pagination : la page 2 suit la page 1.
+- **Recherche** : avec `search` (2 à 100 caractères), un restaurant est renvoyé si son **nom** ou le nom d'un de
+ses **produits** (catégories actives, produits en rupture compris) correspond : texte contenu
+dans le nom, sans tenir compte des accents ni de la casse ; à partir de 4 caractères, la
+recherche tolère les fautes de frappe. Chaque restaurant n'apparaît qu'une fois. La réponse
+ne dit pas quel plat correspond.
 
 ### Recherche de produits
 
@@ -161,11 +183,25 @@ Les routes `/v1/back-office/...` exigent l'en-tête `Authorization: Bearer <jeto
 
 Dans Swagger (`/docs`), le bouton **Authorize** permet de coller un jeton et de tester ces routes.
 
+Gestion des restaurants : un administrateur crée (`POST`) et supprime (`DELETE`) ; un administrateur
+ou le franchisé propriétaire modifie (`PATCH`). Un franchisé ne peut pas changer `slug`,
+`ownerUserId` ni `isActive` (403). Sans `slug`, il est déduit du nom (`Sakura Liège` →
+`sakura-liege`) ; un slug déjà pris renvoie 409. `cityId` et `cuisineTypeIds` viennent de
+`GET /v1/cities` et `GET /v1/cuisine-types`. `openingHours` (créneaux `HH:MM`, jours 1 à 7,
+sans chevauchement) et `cuisineTypeIds` remplacent la liste existante quand ils sont envoyés ;
+`null` efface un champ facultatif. `DELETE` supprime aussi horaires, carte, fournisseurs et
+ingrédients, sans retour possible : `isActive: false` retire le restaurant de l'application
+sans rien perdre.
+
 Préfixe des routes ci-dessous : `/v1/back-office/restaurants/:restaurantId`.
 
 | Route | Rôle |
 | ----- | ---- |
-| `GET /v1/back-office/restaurants` | Restaurants que l'utilisateur peut gérer (sans préfixe) |
+| `GET /v1/back-office/restaurants` | Restaurants que l'utilisateur peut gérer (sans préfixe), triés par nom et paginés comme la liste publique (`items`, `total`, `page`, `limit` ; `?page=&limit=`) : tout le réseau pour un admin, le sien pour un franchisé |
+| `POST /v1/back-office/restaurants` | Créer un restaurant (**admin** seulement) |
+| `GET /v1/back-office/restaurants/:restaurantId` | Fiche de gestion : fiche publique, propriétaire, statut, `cityId`, `cuisineTypeIds` (restaurant inactif compris) |
+| `PATCH /v1/back-office/restaurants/:restaurantId` | Modifier un restaurant (admin, ou franchisé propriétaire) |
+| `DELETE /v1/back-office/restaurants/:restaurantId` | Supprimer définitivement un restaurant et tout ce qui lui appartient (**admin** seulement) |
 | **Catégories** | |
 | `GET …/categories` | Toutes les catégories, actives ou non |
 | `POST …/categories` | Créer une catégorie (`name`, `description`, `isActive`) |

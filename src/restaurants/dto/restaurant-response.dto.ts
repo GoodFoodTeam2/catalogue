@@ -24,6 +24,29 @@ export class AddressResponseDto {
   longitude: number;
 }
 
+export function toAddress(restaurant: Restaurant): AddressResponseDto {
+  const { city } = restaurant;
+
+  return {
+    line1: restaurant.addressLine1,
+    line2: restaurant.addressLine2,
+    postalCode: restaurant.postalCode,
+    city: city.name,
+    countryIsoCode: city.country.isoCode,
+    country: city.country.name,
+    latitude: restaurant.latitude,
+    longitude: restaurant.longitude,
+  };
+}
+
+export function toCuisineTypes(
+  restaurant: Restaurant,
+): CuisineTypeResponseDto[] {
+  return [...restaurant.cuisineTypes]
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    .map(({ slug, name }) => ({ slug, name }));
+}
+
 /**
  * Fiche publique d'un restaurant. N'expose pas les données internes
  * (franchisé propriétaire, dates techniques).
@@ -60,16 +83,7 @@ export class RestaurantResponseDto {
       description: restaurant.description,
       phone: restaurant.phone,
       email: restaurant.email,
-      address: {
-        line1: restaurant.addressLine1,
-        line2: restaurant.addressLine2,
-        postalCode: restaurant.postalCode,
-        city: city.name,
-        countryIsoCode: city.country.isoCode,
-        country: city.country.name,
-        latitude: restaurant.latitude,
-        longitude: restaurant.longitude,
-      },
+      address: toAddress(restaurant),
       timezone: city.timezone,
       currencyCode: city.country.currencyCode,
       logoUrl: restaurant.logoUrl,
@@ -78,9 +92,7 @@ export class RestaurantResponseDto {
       deliveryFeeCents: restaurant.deliveryFeeCents,
       minimumOrderCents: restaurant.minimumOrderCents,
       preparationMinutes: restaurant.preparationMinutes,
-      cuisineTypes: [...restaurant.cuisineTypes]
-        .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-        .map(({ slug, name }) => ({ slug, name })),
+      cuisineTypes: toCuisineTypes(restaurant),
       openingHours: [...restaurant.openingHours]
         .sort(
           (a, b) =>

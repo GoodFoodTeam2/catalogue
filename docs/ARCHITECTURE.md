@@ -163,7 +163,14 @@ Décision encore ouverte : format des événements RabbitMQ.
 
 - Le Catalogue renvoie les produits d'un restaurant **sans les trier ni les regrouper** :
   le front les regroupe par catégorie et les affiche.
-- La recherche porte **uniquement sur le nom** du produit. Un produit correspond si son nom
+- **Liste des restaurants** (`GET /v1/restaurants`) : restaurants actifs, paginés côté serveur
+  (`page`, `limit` ≤ 100, 20 par défaut ; réponse `items`, `total`, `page`, `limit`), triés par
+  nom. Avec `latitude` et `longitude`, le tri se fait côté serveur par distance à vol d'oiseau
+  (haversine en SQL, sans PostGIS : suffisant pour 150 restaurants, à revoir si le réseau grossit)
+  et chaque restaurant porte `distanceKm`. Le tri précède la pagination. Avec `search`, un restaurant est renvoyé si son nom **ou**
+  le nom d'un de ses produits (catégories actives) correspond, avec les mêmes règles de recherche
+  que pour les produits ; la réponse ne précise pas quel plat correspond.
+- La recherche de produits porte **uniquement sur le nom** du produit. Un produit correspond si son nom
   contient le texte saisi (sans accents ni casse) ou, à partir de 4 caractères, s'il lui
   ressemble assez (`word_similarity` de `pg_trgm` ≥ 0,5, seuil calibré sur le seed).
 - La fiche détaillée d'un produit expose ses `options` (`label`, `description`,
@@ -182,6 +189,18 @@ Décision encore ouverte : format des événements RabbitMQ.
   désactivées et les restaurants inactifs, et exige un jeton, alors que la consultation est
   publique. Les deux s'appuient sur la même requête (`ProductsService`), paramétrée par
   `includeInactiveCategories`.
+- **Liste des restaurants gérés** (`GET /v1/back-office/restaurants`) : paginée comme la liste
+  publique (`items`, `total`, `page`, `limit`), triée par nom, pour alimenter le tableau de
+  l'administrateur ; un franchisé n'y voit que le sien.
+- **Restaurants** : `POST` et `DELETE` réservés aux administrateurs ; `PATCH` à l'administrateur
+  ou au franchisé propriétaire, qui ne peut pas modifier `slug`, `ownerUserId` ni `isActive`
+  (403). Un franchisé n'atteint jamais le restaurant d'un autre (403). Le slug se déduit du nom
+  s'il est absent ; un doublon renvoie 409. Types de cuisine et horaires se remplacent en bloc.
+  La suppression est définitive et emporte horaires, carte, fournisseurs et ingrédients (les
+  produits sont supprimés d'abord, leurs liens avec les ingrédients étant protégés par
+  `RESTRICT`) ; la désactivation (`isActive: false`) la remplace quand on veut garder les données.
+  Les villes et types de cuisine nécessaires aux formulaires se lisent sur `GET /v1/cities` et
+  `GET /v1/cuisine-types` (publics).
 - **Catégories et produits** : création, modification, suppression. Un nom en doublon
   renvoie 409 (contraintes d'unicité en base). Une catégorie qui contient des produits ne
   peut pas être supprimée. **Désactiver un produit** = le passer en rupture

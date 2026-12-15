@@ -1,16 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Repository, SelectQueryBuilder } from 'typeorm';
-import { escapeLikePattern } from '../common/sql/escape-like-pattern';
+import { Repository, SelectQueryBuilder } from 'typeorm';
+import { matchesName } from '../common/sql/name-search';
 import { RestaurantsService } from '../restaurants/restaurants.service';
 import { FindProductsQueryDto } from './dto/find-products-query.dto';
 import { ProductDetailResponseDto } from './dto/product-detail-response.dto';
 import { ProductSummaryResponseDto } from './dto/product-summary-response.dto';
 import { ProductOption } from './entities/product-option.entity';
 import { Product } from './entities/product.entity';
-
-const FUZZY_SEARCH_THRESHOLD = 0.5;
-const FUZZY_SEARCH_MIN_LENGTH = 4;
 
 interface ProductQueryOptions {
   search?: string;
@@ -120,20 +117,7 @@ export class ProductsService {
     query: SelectQueryBuilder<Product>,
     search: string,
   ): void {
-    query.andWhere(
-      new Brackets((match) => {
-        match.where('unaccent(product.name) ILIKE unaccent(:searchPattern)', {
-          searchPattern: `%${escapeLikePattern(search)}%`,
-        });
-
-        if (search.length >= FUZZY_SEARCH_MIN_LENGTH) {
-          match.orWhere(
-            'word_similarity(unaccent(:searchTerm), unaccent(product.name)) >= :searchThreshold',
-            { searchTerm: search, searchThreshold: FUZZY_SEARCH_THRESHOLD },
-          );
-        }
-      }),
-    );
+    query.andWhere(matchesName('product.name', search, 'search'));
   }
 
   private async findProductIdsWithOptions(
