@@ -1,0 +1,88 @@
+name: goodfood-catalogue
+
+services:
+  api:
+    build:
+      context: .
+      target: development
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: ${PORT:-3000}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-catalogue}
+      DB_PASSWORD: ${DB_PASSWORD:-catalogue}
+      DB_NAME: ${DB_NAME:-catalogue}
+      DB_RUN_MIGRATIONS: ${DB_RUN_MIGRATIONS:-true}
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-}
+      JWT_ISSUER: ${JWT_ISSUER:-GoodFood.Auth}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-GoodFood.Services}
+    ports:
+      - '${APP_EXPOSED_PORT:-3000}:${PORT:-3000}'
+    networks:
+      default:
+      # Réseau partagé avec l'API Gateway (repo gateway) : Kong joint l'API sous ce nom,
+      # sur le port interne du conteneur.
+      goodfood:
+        aliases:
+          - catalogue
+    depends_on:
+      db:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./src
+          target: /app/src
+        - action: sync
+          path: ./test
+          target: /app/test
+        - action: sync+restart
+          path: ./tsconfig.json
+          target: /app/tsconfig.json
+        - action: sync+restart
+          path: ./tsconfig.build.json
+          target: /app/tsconfig.build.json
+        - action: sync+restart
+          path: ./nest-cli.json
+          target: /app/nest-cli.json
+        - action: rebuild
+          path: ./package.json
+        - action: rebuild
+          path: ./package-lock.json
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-catalogue}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-catalogue}
+      POSTGRES_DB: ${DB_NAME:-catalogue}
+    ports:
+      - '${DB_EXPOSED_PORT:-5433}:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Interface web pour consulter la base en développement : http://localhost:8081
+  adminer:
+    image: adminer:5
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - '${ADMINER_EXPOSED_PORT:-8081}:8080'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+
+# Réseau partagé par les microservices et Kong, déclaré sous le même nom dans chaque repo :
+# créé par le premier projet démarré, quel qu'il soit.
+networks:
+  goodfood:
+    name: goodfood
