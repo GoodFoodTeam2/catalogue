@@ -439,6 +439,7 @@ Définies dans `.env` (copie de [.env.example](.env.example), jamais commité).
 | `npm run test`         | Tests unitaires                          |
 | `npm run test:e2e`     | Tests end-to-end (base Docker lancée et remplie par le seed ; depuis l'hôte : `DB_HOST=localhost DB_PORT=5433`) |
 | `npm run test:cov`     | Couverture de tests                      |
+| `npm run test:integration` | Tests d'intégration avec couverture et seuils (comme la CI ; même prérequis que `test:e2e`) |
 | `npm run seed`         | Remplir la base (données de dev)         |
 | `npm run auth:dev-token -- <options>` | Générer un jeton de dev au format de l'Auth (`--restaurant <slug>`, `--role admin`) |
 | `npm run migration:generate -- <chemin>` | Générer une migration  |
