@@ -96,11 +96,11 @@
     ],
     "coverageDirectory": "../coverage",
     "coverageThreshold": {
-      "./auth/auth.service.ts": {
+      "./src/auth/auth.service.ts": {
         "lines": 80,
         "branches": 80
       },
-      "./health/health.service.ts": {
+      "./src/health/health.service.ts": {
         "lines": 80,
         "branches": 80
       }
