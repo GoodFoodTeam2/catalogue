@@ -129,7 +129,7 @@ jobs:
         with:
           node-version: 22
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Migrations et données de test
         run: |
           npm run migration:run
