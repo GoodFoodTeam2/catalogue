@@ -1,9 +1,46 @@
 {
   "moduleFileExtensions": ["js", "json", "ts"],
-  "rootDir": ".",
+  "rootDir": "..",
+  "roots": ["<rootDir>/test"],
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
   "transform": {
     "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "collectCoverageFrom": [
+    "src/**/*.ts",
+    "!src/database/**",
+    "!src/**/*.spec.ts",
+    "!src/main.ts",
+    "!src/**/*.module.ts",
+    "!src/**/*.dto.ts",
+    "!src/**/*.entity.ts"
+  ],
+  "coverageDirectory": "coverage-integration",
+  "coverageThreshold": {
+    "./src/auth/guards/": {
+      "lines": 80,
+      "branches": 80
+    },
+    "./src/categories/": {
+      "lines": 80,
+      "branches": 80
+    },
+    "./src/ingredients/": {
+      "lines": 80,
+      "branches": 80
+    },
+    "./src/products/": {
+      "lines": 80,
+      "branches": 80
+    },
+    "./src/restaurants/": {
+      "lines": 80,
+      "branches": 80
+    },
+    "./src/suppliers/": {
+      "lines": 80,
+      "branches": 80
+    }
   }
 }
